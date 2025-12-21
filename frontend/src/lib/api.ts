@@ -34,14 +34,51 @@ export const api = {
         }
     },
 
+    // --- User & Auth ---
+    auth: async (username: string) => {
+        const res = await fetch(`${API_BASE_URL}/user/auth`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username })
+        });
+        return res.json();
+    },
+
+    updatePreferences: async (userId: string, categories: string[], goals: string[]) => {
+        const res = await fetch(`${API_BASE_URL}/user/preferences`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ user_id: userId, preferred_categories: categories, learning_goals: goals })
+        });
+        return res.json();
+    },
+
     // --- Bio-Sensor & Twin ---
-    updateTelemetry: async (scrollSpeed: number, clickDelay: number) => {
+    updateTelemetry: async (userId: string, scrollSpeed: number, clickDelay: number, scrollDepth: number) => {
         const res = await fetch(`${API_BASE_URL}/user/telemetry`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ scroll_speed: scrollSpeed, click_delay: clickDelay }),
+            body: JSON.stringify({
+                user_id: userId,
+                scroll_speed: scrollSpeed,
+                click_delay: clickDelay,
+                scroll_depth: scrollDepth
+            }),
         });
         return res.json();
+    },
+
+    logInteraction: async (interaction: any) => {
+        try {
+            const res = await fetch(`${API_BASE_URL}/user/interaction`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(interaction),
+            });
+            return res.json();
+        } catch (e) {
+            console.error("Interaction Logging Error:", e);
+        }
     },
 
     getUserState: async () => {
@@ -50,8 +87,9 @@ export const api = {
     },
 
     // --- Content ---
-    searchContent: async (query: string, category?: string, difficulty?: string) => {
+    searchContent: async (query: string, userId?: string, category?: string, difficulty?: string) => {
         const params = new URLSearchParams({ query });
+        if (userId) params.append("user_id", userId);
         if (category) params.append("category", category);
         if (difficulty) params.append("difficulty", difficulty);
 
@@ -66,11 +104,11 @@ export const api = {
     },
 
     // --- Chameleon UI ---
-    getTheme: async (contentId: string) => {
+    getTheme: async (userId: string, contentId: string) => {
         const res = await fetch(`${API_BASE_URL}/ui/theme`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ content_id: contentId })
+            body: JSON.stringify({ user_id: userId, content_id: contentId })
         });
         return res.json();
     },

@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 import { RecommendationsControl } from "./RecommendationsControl";
 import { CollaborativeView } from "./CollaborativeView";
 import { useDigitalTwinStore } from "@/store/digital-twin";
+import { useAuthStore } from "@/store/auth";
+import { useDwellTracker } from "@/hooks/useDwellTracker";
 
 // Types matching backend Pydantic models with extensions for UI
 interface Content {
@@ -18,7 +20,9 @@ interface Content {
     mood: string;
     difficulty: string;
     tags: string[];
-    type?: 'video' | 'movie' | 'book'; // Extended type
+    type?: 'video' | 'movie' | 'book' | 'article'; // Extended type
+    source?: string;
+    is_synthetic?: boolean;
 }
 
 type ViewMode = 'discovery' | 'collaborative' | 'tuner';
@@ -26,6 +30,7 @@ type ContentFilter = 'all' | 'video' | 'movie' | 'book';
 
 export function ContentFeed() {
     const { mode } = useDigitalTwinStore();
+    const { user } = useAuthStore();
     const [query, setQuery] = useState("");
     const [contents, setContents] = useState<Content[]>([]);
     const [loading, setLoading] = useState(false);
@@ -44,14 +49,13 @@ export function ContentFeed() {
 
     // Initial load
     useEffect(() => {
-        handleSearch("Future of AI");
-    }, []);
+        handleSearch("");
+    }, [user?.user_id, user?.onboarded]);
 
     const handleSearch = async (q: string) => {
         setLoading(true);
         try {
-            // Mocking mixed content for demonstration until backend is ready
-            const res = await api.searchContent(q);
+            const res = await api.searchContent(q, user?.user_id);
             const apiResults = res.results || [];
 
             // Injecting mock movies/books if none exist to demo UI
@@ -125,7 +129,7 @@ export function ContentFeed() {
                         className="space-y-6"
                     >
                         {/* Filter Tabs */}
-                        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+                        <div className="flex gap-2 overflow-x-auto px-6 py-2 scrollbar-hide">
                             <FilterChip active={activeFilter === 'all'} onClick={() => setActiveFilter('all')} label="ALL" activeStyle={activeStyle} />
                             <FilterChip active={activeFilter === 'video'} onClick={() => setActiveFilter('video')} icon={Tv} label="VIDEOS" activeStyle={activeStyle} />
                             <FilterChip active={activeFilter === 'movie'} onClick={() => setActiveFilter('movie')} icon={Film} label="MOVIES" activeStyle={activeStyle} />
@@ -199,6 +203,7 @@ function FilterChip({ active, onClick, icon: Icon, label, activeStyle }: { activ
 function HoloCard({ item, index, activeStyle }: { item: Content; index: number; activeStyle: any }) {
     const isMovie = item.type === 'movie';
     const isBook = item.type === 'book';
+    const { trackClick } = useDwellTracker(item.id);
 
     return (
         <motion.div
@@ -206,6 +211,7 @@ function HoloCard({ item, index, activeStyle }: { item: Content; index: number; 
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ delay: index * 0.05, type: "spring", stiffness: 100 }}
             className="group relative h-full min-h-[300px]"
+            id={`content-${item.id}`}
         >
             {/* Neon Glow on Hover - MOOD BASED */}
             <div className={cn(
@@ -227,9 +233,16 @@ function HoloCard({ item, index, activeStyle }: { item: Content; index: number; 
                         {isMovie ? <Film size={14} /> : isBook ? <BookOpen size={14} /> : <Tv size={14} />}
                     </div>
 
-                    <div className="absolute top-4 right-4 bg-black/60 backdrop-blur-md px-3 py-1 rounded-full border border-white/10 text-[10px] font-mono text-cyan-300 flex items-center gap-2 z-20">
-                        <div className={`w-2 h-2 rounded-full ${item.mood === 'Inspirational' ? 'bg-purple-500' : 'bg-cyan-400'} animate-pulse shadow-[0_0_8px_currentColor]`} />
-                        {item.mood.toUpperCase()}
+                    <div className="absolute top-4 right-4 flex gap-2 z-20">
+                        {item.is_synthetic && (
+                            <div className="bg-purple-500/80 backdrop-blur-md px-2 py-0.5 rounded text-[8px] font-bold text-white border border-purple-400/50 shadow-[0_0_10px_rgba(168,85,247,0.5)]">
+                                SYNT
+                            </div>
+                        )}
+                        <div className="bg-black/60 backdrop-blur-md px-3 py-1 rounded-full border border-white/10 text-[10px] font-mono text-cyan-300 flex items-center gap-2">
+                            <div className={`w-2 h-2 rounded-full ${item.mood === 'Inspirational' ? 'bg-purple-500' : 'bg-cyan-400'} animate-pulse shadow-[0_0_8px_currentColor]`} />
+                            {item.mood.toUpperCase()}
+                        </div>
                     </div>
 
                     {/* Center Icon */}
@@ -251,12 +264,22 @@ function HoloCard({ item, index, activeStyle }: { item: Content; index: number; 
                     </p>
 
                     <div className="mt-auto pt-4 flex items-center justify-between border-t border-white/5">
-                        <div className="flex gap-1 flex-wrap">
-                            {item.tags.slice(0, 3).map(tag => (
-                                <span key={tag} className="text-[9px] px-1.5 py-0.5 rounded bg-white/5 border border-white/5 text-white/40">#{tag}</span>
-                            ))}
+                        <div className="flex flex-col gap-1">
+                            <div className="flex gap-1 flex-wrap">
+                                {item.tags.slice(0, 3).map(tag => (
+                                    <span key={tag} className="text-[9px] px-1.5 py-0.5 rounded bg-white/5 border border-white/5 text-white/40">#{tag}</span>
+                                ))}
+                            </div>
+                            {item.source && (
+                                <span className="text-[9px] text-cyan-400/60 font-mono uppercase tracking-tighter">Source: {item.source}</span>
+                            )}
                         </div>
-                        <a href={item.url} target="_blank" className="p-1.5 hover:bg-white/10 rounded-full text-white/50 hover:text-white transition">
+                        <a
+                            href={item.url}
+                            target="_blank"
+                            onClick={trackClick}
+                            className="p-1.5 hover:bg-white/10 rounded-full text-white/50 hover:text-white transition"
+                        >
                             <ExternalLink size={14} />
                         </a>
                     </div>
