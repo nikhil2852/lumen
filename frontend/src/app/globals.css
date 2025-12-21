@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: var(--font-orbitron);
+}
+
+:root {
+  --background: #000000;
+  --foreground: #ffffff;
+  --background-image: radial-gradient(circle at 50% 50%, #111 0%, #000 100%);
+  --transition-duration: 1.5s;
+  --transition-ease: ease-in-out;
+}
+
+[data-theme='focus'] {
+  --background: #03001C;
+  /* Deepest Blue */
+  --foreground: #ffffff;
+  /* Sharp Indigo Beam at top */
+  --background-image: conic-gradient(from 0deg at 50% -20%, #4338ca 0deg, #0f172a 60deg, #0f172a 300deg, #4338ca 360deg);
+  --transition-duration: 1.5s;
+  --transition-ease: cubic-bezier(0.075, 0.82, 0.165, 1);
+  /* circOut approximation */
+}
+
+[data-theme='rest'] {
+  --background: #1c1917;
+  /* Warm Stone */
+  --foreground: #ffffff;
+  /* Warm Amber/Sunset Glow */
+  --background-image: radial-gradient(circle at 50% 100%, #b45309 0%, #78350f 20%, #1c1917 60%);
+  --transition-duration: 2.0s;
+  --transition-ease: ease-in-out;
+}
+
+[data-theme='immersion'] {
+  --background: #000000;
+  --foreground: #ffffff;
+  --background-image: none;
+  /* Void Mode */
+  --transition-duration: 0.8s;
+  --transition-ease: ease-in-out;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--background);
+  background-image: var(--background-image);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), sans-serif;
+  overflow-x: hidden;
+  cursor: none !important;
+  transition: background-color var(--transition-duration) var(--transition-ease),
+    background-image var(--transition-duration) var(--transition-ease),
+    color var(--transition-duration) var(--transition-ease);
+}
+
+/* Force hide cursor everywhere */
+* {
+  cursor: none !important;
+}
+
+/* Headers get the Sci-Fi treatment */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-orbitron), sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* Premium Selection */
+::selection {
+  background: #00f0ff;
+  /* Cyber Cyan */
+  color: #000;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #050505;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #333;
+  border-radius: 0px;
+  /* Sharp corners */
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #00f0ff;
+  /* Cyan active state */
+}
+
+/* Background Mesh Helper */
+.bg-grid-white {
+  background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.03' fill-rule='evenodd'%3E%3Cpath d='M0 40L40 0H20L0 20M40 40V20L20 40'/%3E%3C/g%3E%3C/svg%3E");
+}
