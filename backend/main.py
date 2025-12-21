@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pathlib import Path
 from typing import List, Optional, Dict
 import sys
+import datetime
 
 # Import Core Engines
 from lumen.content_sync import ContentSyncPipeline
@@ -12,13 +13,20 @@ from lumen.digital_twin import DigitalTwin
 from lumen.reality_tuner import RealityTuner
 from lumen.chameleon_ui import ChameleonUI
 
+from lumen.internet_search import InternetSearchEngine
+
 from lumen.models import (
     VideoRequest, 
     ChannelRequest, 
     SearchRequest, 
-    ContentRequest
+    ContentRequest,
+    UserProfile,
+    CognitiveState,
+    UserBehaviorSignal
 )
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+import uuid
+import json
 
 # ============================================================================
 # APP INITIALIZATION
@@ -45,6 +53,7 @@ class EngineContext:
     twin: Optional[DigitalTwin] = None
     tuner: Optional[RealityTuner] = None
     chameleon: Optional[ChameleonUI] = None
+    search: Optional[InternetSearchEngine] = None
 
 engines = EngineContext()
 
@@ -62,6 +71,7 @@ async def startup_event():
         engines.twin = DigitalTwin()
         engines.tuner = RealityTuner()
         engines.chameleon = ChameleonUI()
+        engines.search = InternetSearchEngine()
         
         sys.stderr.write("✅ All Engines Online\n")
     except Exception as e:
@@ -74,11 +84,22 @@ async def startup_event():
 # ============================================================================
 
 class TelemetryRequest(BaseModel):
+    user_id: str
     scroll_speed: float
     click_delay: float
+    scroll_depth: Optional[float] = 0.0
 
 class ThemeRequest(BaseModel):
+    user_id: str
     content_id: str
+
+class AuthRequest(BaseModel):
+    username: str
+
+class PreferenceUpdate(BaseModel):
+    user_id: str
+    preferred_categories: List[str]
+    learning_goals: List[str]
 
 # ============================================================================
 # ENDPOINTS
@@ -103,6 +124,57 @@ def get_stats():
         "categories": engines.pipeline.chroma.list_categories()
     }
 
+# --- User Management & Auth ---
+
+# Simple In-Memory User Store (To be replaced by DB later)
+USER_DB: Dict[str, UserProfile] = {}
+
+@app.post("/user/auth")
+def authenticate_user(request: AuthRequest):
+    """Simple username-based identity"""
+    # Check if user exists
+    user_id = None
+    for uid, profile in USER_DB.items():
+        if profile.name == request.username:
+            user_id = uid
+            break
+    
+    if not user_id:
+        # Create new user
+        uid = str(uuid.uuid4())
+        USER_DB[uid] = UserProfile(
+            user_id=uid,
+            name=request.username
+        )
+        user_id = uid
+        
+    return USER_DB[user_id]
+
+@app.get("/user/profile/{user_id}")
+def get_profile(user_id: str):
+    if user_id not in USER_DB:
+        raise HTTPException(404, "User not found")
+    return USER_DB[user_id]
+
+@app.post("/user/preferences")
+def update_preferences(prefs: PreferenceUpdate):
+    if prefs.user_id not in USER_DB:
+        raise HTTPException(404, "User not found")
+    
+    user = USER_DB[prefs.user_id]
+    user.preferred_categories = prefs.preferred_categories
+    user.learning_goals = prefs.learning_goals
+    user.updated_at = datetime.datetime.now(datetime.timezone.utc)
+    
+    return user
+
+@app.post("/user/interaction")
+def log_interaction(signal: UserBehaviorSignal):
+    """Log high-frequency user interactions for search refinement"""
+    # Simple console log for verification
+    print(f"B-Telemetry: Content {signal.content_id} - Dwell: {signal.dwell_time_seconds}s - External: {signal.is_external_click}")
+    return {"status": "logged"}
+
 # --- 1. Bio-Sensor & Digital Twin ---
 
 @app.post("/user/telemetry")
@@ -111,13 +183,26 @@ def update_telemetry(data: TelemetryRequest):
     if not engines.sensor or not engines.twin:
         raise HTTPException(503, "Cognitive engines not ready")
     
-    # 1. Interpret raw signals
-    current_state = engines.sensor.detect_state(data.scroll_speed, data.click_delay)
+    # Create Signal for Digital Twin
+    signal = UserBehaviorSignal(
+        content_id="session_heartbeat",
+        scroll_velocity=data.scroll_speed,
+        click_delay=data.click_delay,
+        scroll_depth_percent=data.scroll_depth or 0.0,
+        interaction_type="heartbeat"
+    )
     
-    # 2. Update Digital Twin
-    engines.twin.update(current_state)
+    # 1. Update Digital Twin via Signal Processing
+    engines.twin.process_signal(signal)
     
-    return engines.twin.snapshot()
+    # 2. Get New State
+    state = engines.twin.snapshot()
+    
+    # Update interaction count in DB if user exists
+    if data.user_id in USER_DB:
+        USER_DB[data.user_id].total_interactions += 1
+
+    return state
 
 @app.get("/user/state")
 def get_user_state():
@@ -129,43 +214,67 @@ def get_user_state():
 # --- 2. Content & Reality Tuner ---
 
 @app.get("/content/search")
-def search_content(
+async def search_content(
     query: str, 
+    user_id: Optional[str] = None,
     category: Optional[str] = None,
     difficulty: Optional[str] = None,
     limit: int = 20
 ):
-    """Smart search utilizing Reality Tuner rankings"""
-    if not engines.pipeline or not engines.tuner or not engines.twin:
+    """Smart search utilizing Reality Tuner rankings & Live Internet Results"""
+    if not engines.pipeline or not engines.tuner or not engines.twin or not engines.search:
         raise HTTPException(503, "Engines not ready")
     
-    # 1. Get raw search results
-    # Backend now uses 'search_with_filters' instead of 'search_hybrid'
-    raw_results = engines.pipeline.search_with_filters(
+    # 1. Get User Profile if provided
+    user_profile = USER_DB.get(user_id) if user_id else None
+    
+    # 2. Refine search parameters
+    search_category = category if category and category != "All" else None
+
+    # 3. Get local search results
+    local_results = engines.pipeline.search_with_filters(
         query=query,
-        category=None if category == "All" else category,
+        category=search_category,
         difficulty=None if difficulty == "All" else difficulty,
-        limit=limit
+        limit=limit // 2
     )
     
-    # 2. Get User State
+    local_content = [r['content'].model_dump() for r in local_results]
+
+    # 4. Fetch Live Internet Results if query is non-empty
+    internet_content = []
+    if query and len(query) > 2:
+        try:
+            internet_results = await engines.search.search(query, limit=10)
+            internet_content = [res.model_dump() for res in internet_results]
+        except Exception as e:
+            print(f"Internet Search Failed: {e}")
+
+    # 5. Merge and Deduplicate
+    all_content = local_content + internet_content
+    seen_titles = set()
+    merged = []
+    for item in all_content:
+        if item['title'].lower() not in seen_titles:
+            merged.append(item)
+            seen_titles.add(item['title'].lower())
+
+    # 6. Apply Reality Tuner Ranking (Cognitive Re-Ranking)
     user_state = engines.twin.snapshot()
-    
-    # 3. Apply Reality Tuner Ranking
-    # Extract just the content dicts for the tuner, but keep metadata
-    content_list = [r['content'].model_dump() for r in raw_results]
-    
-    # Tuner currently takes dicts, simplistic implementation
-    # In a full version, we'd pass the objects or map back
-    # For now, let's just return the raw results enriched with twin context
-    # as the Tuner.rank_content signature expects a list of dicts 
-    # and returns a list of dicts.
-    
-    ranked_content = engines.tuner.rank_content(content_list, user_state)
+    ranked_content = engines.tuner.rank_content(
+        merged, 
+        user_state,
+        preferences=user_profile.model_dump() if user_profile else None
+    )
     
     return {
         "results": ranked_content,
-        "user_state_used": user_state
+        "user_state_used": user_state,
+        "personalized": user_profile is not None,
+        "source_mix": {
+            "local": len(local_content),
+            "internet": len(internet_content)
+        }
     }
 
 # --- 3. Chameleon UI ---

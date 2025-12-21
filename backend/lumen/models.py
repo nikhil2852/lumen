@@ -67,6 +67,10 @@ class ContentMetadata(BaseModel):
     quality_rating: Optional[float] = Field(None, ge=0.0, le=5.0, description="User/expert rating")
     creator: Optional[str] = Field(None, description="Creator/author name")
     
+    # New Search Engine Fields
+    source: str = Field(default="internal", description="Origin engine (internal, search, ai)")
+    is_synthetic: bool = Field(default=False, description="Whether metadata was AI-generated")
+    
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
     
@@ -97,6 +101,11 @@ class UserBehaviorSignal(BaseModel):
     click_delay: float = Field(default=0.0, description="Milliseconds between clicks")
     session_duration: int = Field(default=0, description="Seconds in current session")
     
+    # New Precision Metrics
+    dwell_time_seconds: float = Field(default=0.0, description="Seconds spent viewing content")
+    scroll_depth_percent: float = Field(default=0.0, description="Maximum scroll depth reached")
+    is_external_click: bool = Field(default=False, description="Whether user left toward the source")
+    
     time_of_day: int = Field(default=12, ge=0, le=23, description="Hour (0-23)")
     day_of_week: int = Field(default=0, ge=0, le=6, description="0=Monday, 6=Sunday")
     
@@ -126,8 +135,10 @@ class UserProfile(BaseModel):
     # History
     interaction_history: List[UserBehaviorSignal] = Field(default_factory=list)
     viewed_content_ids: List[str] = Field(default_factory=list)
+    total_interactions: int = Field(default=0)
     
     created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
     last_active: datetime = Field(default_factory=datetime.utcnow)
 
 

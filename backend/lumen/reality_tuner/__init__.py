@@ -12,30 +12,44 @@ class RealityTuner:
     def __init__(self, serendipity: float = 0.2):
         self.serendipity = serendipity
 
-    def _construct_intent_query(self, twin_state: dict) -> str:
+    def _construct_intent_query(self, twin_state: dict, preferences: dict = None) -> str:
         """
-        Convert cognitive state into a semantic query string.
+        Convert cognitive state and preferences into a multidimensional semantic query.
         """
         fatigue = twin_state.get("fatigue", 0.0)
         focus = twin_state.get("focus", 0.5)
         
-        # Heuristic mapping of state -> natural language intent
+        # 1. State-based Intent
+        state_intent = ""
         if fatigue > 0.7:
-            return "relaxing, low cognitive load, soothing, simple, entertainment"
+            state_intent = "relaxing, low cognitive load, soothing, simple, entertainment"
         elif focus > 0.7:
-            return "highly technical, educational, dense, complex, detailed, learning"
+            state_intent = "highly technical, educational, dense, complex, detailed, learning"
         elif focus < 0.3:
-            return "short, easy to digest, stimulating, engaging, high energy"
+            state_intent = "short, easy to digest, stimulating, engaging, high energy"
         else:
-            return "balanced, general interest, intermediate difficulty"
+            state_intent = "balanced, general interest, intermediate difficulty"
 
-    def rank_content(self, content_list: List[Dict[str, Any]], twin_state: dict) -> List[Dict[str, Any]]:
+        # 2. Preference-based Intent
+        pref_intent = ""
+        if preferences:
+            categories = ", ".join(preferences.get("preferred_categories", []))
+            goals = ", ".join(preferences.get("learning_goals", []))
+            if categories:
+                pref_intent += f" about {categories}"
+            if goals:
+                pref_intent += f" focusing on {goals}"
+
+        return f"{state_intent} {pref_intent}".strip()
+
+    def rank_content(self, content_list: List[Dict[str, Any]], twin_state: dict, preferences: dict = None) -> List[Dict[str, Any]]:
         """
         re-rank content using AI Cross-Encoder.
         
         Args:
             content_list: List of content dicts (must have 'title', 'description')
             twin_state: Digital Twin snapshot
+            preferences: User profile preferences (optional)
             
         Returns:
             Re-ranked list
@@ -43,14 +57,17 @@ class RealityTuner:
         if not content_list:
             return []
             
-        # 1. Generate Intent Query regarding current state
-        state_query = self._construct_intent_query(twin_state)
+        # 1. Generate Intent Query regarding current state AND preferences
+        state_query = self._construct_intent_query(twin_state, preferences)
         
         # 2. Prepare pairs for Cross-Encoder: (Intent, Content Representation)
         pairs = []
         for item in content_list:
             # Combine title and description for best context
-            content_text = f"{item.get('title', '')} {item.get('description', '')[:200]}"
+            content_text = f"{item.get('title', '')} {item.get('description', '')[:300]}"
+            # We also add the category to the content text to help the cross-encoder match preferences
+            if item.get('category'):
+                content_text = f"[{item['category']}] {content_text}"
             pairs.append([state_query, content_text])
             
         # 3. Get Scores
@@ -58,14 +75,13 @@ class RealityTuner:
             scores = ai_manager.rank_pairs(pairs)
         except Exception as e:
             print(f"Warning: AI Ranking failed ({e}), falling back to simple sort")
-            # Fallback based on simple difficulty matching
+            # Fallback based on difficulty matching if possible
             return content_list 
             
         # 4. Attach scores and sort
         ranked_items = []
         for item, score in zip(content_list, scores):
-            # Boost score with serendipity (random noise/novelty could be added here)
-            # For now, just use the raw relevance to the state
+            # Boost score with serendipity (could add random weight here)
             ranked_items.append((score, item))
             
         # Sort descending by score

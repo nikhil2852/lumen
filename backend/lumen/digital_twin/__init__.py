@@ -1,4 +1,5 @@
 from collections import deque
+from lumen.models import UserBehaviorSignal
 
 class DigitalTwin:
     """
@@ -20,6 +21,37 @@ class DigitalTwin:
         
         self.knowledge = 0.0
         self.dopamine = 0.5  # baseline
+        self.interaction_count = 0
+
+    def process_signal(self, signal: UserBehaviorSignal):
+        """
+        Processes high-frequency behavioral signals to evolve cognitive state.
+        """
+        self.interaction_count += 1
+        
+        # 1. Update Fatigue based on scroll velocity and session duration
+        if signal.scroll_velocity > 1000:
+            self.fatigue = min(1.0, self.fatigue + 0.05)
+        
+        # 2. Update Focus based on dwell time
+        if signal.interaction_type == "view":
+            if signal.dwell_time_seconds > 5:
+                self.focus = min(1.0, self.focus + 0.03)
+                self.dopamine = min(1.0, self.dopamine + 0.02)
+            elif signal.dwell_time_seconds < 1:
+                self.focus = max(0.0, self.focus - 0.02)
+        
+        # 3. Handle External Clicks (Dopamine hit/Context switch)
+        if signal.is_external_click:
+            self.dopamine = min(1.0, self.dopamine + 0.1)
+            self.fatigue = min(1.0, self.fatigue + 0.02)
+
+        # 4. Handle Scroll Depth (Curiosity reward)
+        if signal.scroll_depth_percent > 80:
+            self.dopamine = min(1.0, self.dopamine + 0.05)
+
+        # Update buffers
+        self.update({"fatigue": self.fatigue, "focus": self.focus})
 
     def update(self, state: dict):
         """
