@@ -1,0 +1,81 @@
+from collections import deque
+
+class DigitalTwin:
+    """
+    Digital Twin Core
+    ------------------
+    Maintains a live cognitive model of the user, including fatigue,
+    focus, knowledge growth, and dopamine load.
+    Includes state stabilization to prevent rapid UI flickering.
+    """
+
+    def __init__(self):
+        # Buffer for stabilization (Smoothing over time)
+        self.history_fatigue = deque(maxlen=20) 
+        self.history_focus = deque(maxlen=20)
+        
+        # Instantaneous State
+        self.fatigue = 0.0
+        self.focus = 1.0
+        
+        self.knowledge = 0.0
+        self.dopamine = 0.5  # baseline
+
+    def update(self, state: dict):
+        """
+        Update the twin state based on new Bio-Sensor results.
+
+        Args:
+            state (dict): { "fatigue": float, "focus": float }
+        """
+        self.fatigue = state.get("fatigue", self.fatigue)
+        self.focus = state.get("focus", self.focus)
+        
+        # Add to history buffer
+        self.history_fatigue.append(self.fatigue)
+        self.history_focus.append(self.focus)
+
+        # knowledge grows more when focus is high
+        # We use smoothed values for long-term stats
+        avg_focus = self._get_avg_focus()
+        avg_fatigue = self._get_avg_fatigue()
+        
+        self.knowledge += max(0, avg_focus - avg_fatigue) * 0.1
+
+        # Dopamine Logic (Flow State)
+        if avg_focus > 0.7 and avg_fatigue < 0.4:
+            self.dopamine = min(1.0, self.dopamine + 0.05)
+        else:
+            self.dopamine = max(0.0, self.dopamine - avg_fatigue * 0.02)
+            
+    def _get_avg_fatigue(self):
+        if not self.history_fatigue: return self.fatigue
+        return sum(self.history_fatigue) / len(self.history_fatigue)
+
+    def _get_avg_focus(self):
+        if not self.history_focus: return self.focus
+        return sum(self.history_focus) / len(self.history_focus)
+
+    def snapshot(self) -> dict:
+        """Return a snapshot of the user's cognitive state."""
+        
+        # Use Smoothed Averages for Mode Switching to prevent flickering
+        avg_fatigue = self._get_avg_fatigue()
+        avg_focus = self._get_avg_focus()
+        
+        # Determine Mode based on state rules
+        mode = "default"
+        if avg_fatigue > 0.7:
+            mode = "rest"
+        elif avg_focus > 0.8 and self.dopamine > 0.7:
+             mode = "immersion"
+        elif avg_focus > 0.6 and avg_fatigue < 0.5:
+            mode = "focus"
+
+        return {
+            "fatigue": avg_fatigue, # Return smoothed values to UI
+            "focus": avg_focus,
+            "knowledge": self.knowledge,
+            "dopamine": self.dopamine,
+            "mode": mode
+        }
