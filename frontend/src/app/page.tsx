@@ -13,11 +13,16 @@ import { cn } from "@/lib/utils";
 
 import { LoadingScreen } from "@/components/features/LoadingScreen";
 import { AnimatePresence } from "framer-motion";
+import { AuthOverlay } from "@/components/features/AuthOverlay";
+import { OnboardingFlow } from "@/components/features/OnboardingFlow";
+import { useAuthStore } from "@/store/auth";
+import { LogOut } from "lucide-react";
 
 export default function Home() {
   const [status, setStatus] = useState<"connecting" | "active" | "offline">("connecting");
   const [itemCount, setItemCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const { user, logout, isAuthenticated } = useAuthStore();
 
   useEffect(() => {
     // Initial health check
@@ -37,6 +42,13 @@ export default function Home() {
         )}
       </AnimatePresence>
 
+      {!isLoading && (
+        <>
+          <AuthOverlay />
+          <OnboardingFlow />
+        </>
+      )}
+
       {/* Invisible Logic Engines */}
       <BioSensor />
       <ReflectiveCursor />
@@ -46,7 +58,7 @@ export default function Home() {
 
         {/* Header / Nav */}
         <header className="fixed top-6 left-4 right-4 md:left-10 md:right-10 z-40">
-          <div className="max-w-7xl mx-auto bg-black backdrop-blur-md border border-white/20 rounded-2xl px-8 py-6 flex items-center justify-between shadow-2xl relative overflow-hidden">
+          <div className="max-w-7xl mx-auto bg-black border border-white/20 rounded-2xl px-8 py-6 flex items-center justify-between shadow-2xl relative overflow-hidden">
             {/* Frosted Black Glass Grain Texture */}
             <div className="absolute inset-0 opacity-15 pointer-events-none" style={{
               backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
@@ -57,15 +69,32 @@ export default function Home() {
               {!isLoading && <LumenLogo />}
             </div>
 
-            <div className="flex items-center gap-4 text-xs font-mono relative z-10">
-              <div className={cn("px-2 py-1 rounded-full flex items-center gap-2 border",
-                status === "active" ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400" : "bg-red-500/10 border-red-500/20 text-red-400"
-              )}>
-                <div className={cn("w-1.5 h-1.5 rounded-full", status === "active" ? "bg-emerald-400" : "bg-red-400")} />
-                {status === "active" ? "NEURAL LINK ACTIVE" : "OFFLINE"}
-              </div>
-              <div className="text-white/40">
-                INDEXED MEMORIES: <span className="text-white">{itemCount}</span>
+            <div className="flex items-center gap-6 relative z-10">
+              {isAuthenticated && (
+                <div className="flex items-center gap-4 border-r border-white/10 pr-6 mr-2">
+                  <div className="text-right hidden sm:block">
+                    <p className="text-[10px] text-white/40 tracking-widest leading-none">IDENTITY</p>
+                    <p className="text-sm font-bold text-white tracking-widest">{user?.name.toUpperCase()}</p>
+                  </div>
+                  <button
+                    onClick={logout}
+                    className="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white/60 hover:text-white transition-all group"
+                  >
+                    <LogOut className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
+                  </button>
+                </div>
+              )}
+
+              <div className="flex items-center gap-4 text-xs font-mono">
+                <div className={cn("px-2 py-1 rounded-full flex items-center gap-2 border",
+                  status === "active" ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400" : "bg-red-500/10 border-red-500/20 text-red-400"
+                )}>
+                  <div className={cn("w-1.5 h-1.5 rounded-full", status === "active" ? "bg-emerald-400" : "bg-red-400")} />
+                  {status === "active" ? "LATTICE CONNECTED" : "OFFLINE"}
+                </div>
+                <div className="text-white/40 hidden md:block">
+                  MEMORIES: <span className="text-white">{itemCount}</span>
+                </div>
               </div>
             </div>
           </div>
