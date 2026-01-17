@@ -9,5 +9,34 @@ wheels/
 # Virtual environments
 .venv
 
-#MacOS files
+# MacOS files
 .DS_Store
+
+# Enviromment & Logs
+.env
+*.log
+backend/.env
+backend/multiplatform_deep_researcher/.env
+
+# Databases (SQLite)
+*.db
+*.sqlite3
+backend/chroma_db/
+backend/chroma_db_bak/
+backend/lumen.db
+backend/user.db
+lumen.db
+user.db
+
+# Temporary Scripts & JSON
+test_*.py
+verify_*.py
+fix_*.py
+inspect_*.py
+*_verify.json
+debug_*.py
+mock_*.py
+
+# Package managers
+uv.lock
+backend/uv.lock
