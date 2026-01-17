@@ -17,9 +17,11 @@ class ContentType(str, Enum):
     VIDEO = "video"
     MOVIE = "movie"
     ARTICLE = "article"
+    BLOG = "blog"
     TUTORIAL = "tutorial"
     PODCAST = "podcast"
     BOOK = "book"
+    AUDIO = "audio"
 
 
 class ContentMood(str, Enum):
@@ -98,7 +100,9 @@ class UserBehaviorSignal(BaseModel):
     """Behavioral input from user interactions"""
     
     scroll_velocity: float = Field(default=0.0, description="Pixels per second")
+    scroll_acceleration: float = Field(default=0.0, description="Pixels per second squared")
     click_delay: float = Field(default=0.0, description="Milliseconds between clicks")
+    click_latency_variance: float = Field(default=0.0, description="Variance in click timing")
     session_duration: int = Field(default=0, description="Seconds in current session")
     
     # New Precision Metrics
@@ -175,19 +179,24 @@ class RecommendationSet(BaseModel):
 # NARRATIVE/LEARNING ARC MODELS
 # ============================================================================
 
-class LearningArc(BaseModel):
-    """Directed acyclic graph for structured learning"""
-    
+class NarrativeStep(BaseModel):
+    """A single node/step in a narrative arc"""
+    id: str
     arc_id: str
-    title: str = Field(..., description="e.g., 'Python to ML Journey'")
+    content_id: str
+    title: str
+    dependencies: List[str] = Field(default_factory=list)
+    status: str = "locked" # locked, available, completed
+    order: int = 0
+
+class NarrativeArc(BaseModel):
+    """Directed acyclic graph for structured learning trajectories"""
+    id: str
+    user_id: str
+    title: str
     description: str
-    
-    nodes: List[str] = Field(..., description="Content IDs in learning order")
-    edges: List[tuple[str, str]] = Field(default_factory=list, description="Dependencies (parent, child)")
-    
-    difficulty_progression: List[float] = Field(..., description="Difficulty for each node")
-    estimated_duration_hours: float = Field(default=10.0)
-    
+    status: str = "active"
+    steps: List[NarrativeStep] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -237,3 +246,18 @@ class SearchRequest(BaseModel):
 class ContentRequest(BaseModel):
     """Generic request model for adding content"""
     url: str = Field(..., description="URL of content to add")
+
+class ArcGenerationRequest(BaseModel):
+    user_id: str
+    topic: str
+
+class TelemetryBatch(BaseModel):
+    user_id: str
+    interactions: List[Dict[str, Any]] # List of click/search events
+    sensor_data: Dict[str, float] # avg_scroll_speed, etc.
+
+class ContentFeedback(BaseModel):
+    user_id: str
+    content_id: str
+    feedback: str # "like", "dislike"
+    metadata: Optional[Dict[str, Any]] = {}

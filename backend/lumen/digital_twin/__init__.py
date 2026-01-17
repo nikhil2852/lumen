@@ -23,15 +23,23 @@ class DigitalTwin:
         self.dopamine = 0.5  # baseline
         self.interaction_count = 0
 
-    def process_signal(self, signal: UserBehaviorSignal):
+    def process_signal(self, signal: UserBehaviorSignal, sensor_state: dict = None):
         """
         Processes high-frequency behavioral signals to evolve cognitive state.
         """
         self.interaction_count += 1
         
-        # 1. Update Fatigue based on scroll velocity and session duration
-        if signal.scroll_velocity > 1000:
-            self.fatigue = min(1.0, self.fatigue + 0.05)
+        # 1. Update Fatigue based on sensor state if provided, else heuristic
+        if sensor_state:
+            self.fatigue = sensor_state.get("fatigue", self.fatigue)
+            self.focus = sensor_state.get("focus", self.focus)
+            # You could also store 'scattered' if we add it to the state model
+        else:
+            # Fallback heuristic
+            if signal.scroll_velocity > 1000:
+                self.fatigue = min(1.0, self.fatigue + 0.05)
+            if signal.scroll_acceleration > 500:
+                self.fatigue = min(1.0, self.fatigue + 0.03)
         
         # 2. Update Focus based on dwell time
         if signal.interaction_type == "view":

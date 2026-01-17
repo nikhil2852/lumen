@@ -226,7 +226,18 @@ class YouTubeContentFetcher:
             view_count = int(info.get('view_count', 0))
             like_count = int(info.get('like_count', 0))
             upload_date = str(info.get('upload_date', ''))
-            thumbnail = str(info.get('thumbnail', ''))
+            
+            # Smart thumbnail extraction
+            thumbnail = info.get('thumbnail')
+            if not thumbnail and info.get('thumbnails'):
+                # Try to get the last (usually highest res) thumbnail
+                thumbnail = info['thumbnails'][-1].get('url')
+            
+            # Fallback for YouTube specifically
+            if not thumbnail:
+                thumbnail = f"https://img.youtube.com/vi/{video_id}/hqdefault.jpg"
+            
+            thumbnail = str(thumbnail)
             
             # Parse upload date
             try:

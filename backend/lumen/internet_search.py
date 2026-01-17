@@ -1,3 +1,4 @@
+import asyncio
 import uuid
 from datetime import datetime
 from typing import List, Dict, Any, Optional
@@ -12,94 +13,76 @@ class InternetSearchEngine:
     
     def __init__(self):
         self.ai = ai_manager
+        from lumen.researcher_adapter import ResearcherAdapter
+        from lumen.providers.linkup import LinkupProvider
+        from lumen.providers.youtube import YouTubeProvider
+        
+        self.researcher = ResearcherAdapter()
+        self.linkup = LinkupProvider()
+        self.yt = YouTubeProvider()
 
-    async def search(self, query: str, limit: int = 10) -> List[ContentMetadata]:
+    async def search(self, query: str, limit: int = 15, deep_research: bool = False) -> List[ContentMetadata]:
         """
         Perform a live internet search and synthesize cognitive metadata.
-        For now, this uses AI to simulate/fetch web results based on the query.
+        Orchestrates YouTube fetching, Linkup web discovery, and optionally Agentic Deep Research.
         """
-        # In a production scenario, we'd fetch from Tavily, DuckDuckGo, or Google here.
-        # For this implementation, we'll synthesize realistic search results using AI.
-        
-        # 1. Synthesize Result Skeletons (Mocking live web fetch)
-        raw_results = self._generate_simulated_web_results(query, limit)
-        
-        # 2. Enrich with Cognitive Metadata using AI
-        enriched_results = []
-        for res in raw_results:
-            metadata = self._synthesize_metadata(res, query)
-            enriched_results.append(metadata)
-            
-        return enriched_results
-
-    def _generate_simulated_web_results(self, query: str, limit: int) -> List[Dict[str, str]]:
-        """Simulates fetching from a web search API"""
-        # Custom logic to make specific queries yield interesting results
-        simulated = [
-            {
-                "title": f"The Evolution of {query}: A Modern Perspective",
-                "url": f"https://example.com/exploring-{query.lower().replace(' ', '-')}",
-                "snippet": f"A comprehensive look at {query} and its impact on the digital landscape. We explore the core principles and future trends."
-            },
-            {
-                "title": f"Deep Dive into {query} Architecture",
-                "url": f"https://tech-insights.io/{query.lower().replace(' ', '-')}-deep-dive",
-                "snippet": f"Technical analysis of {query} implementation details. Useful for developers and architects."
-            },
-            {
-                "title": f"Why {query} Matters in 2025",
-                "url": f"https://future-pulse.com/why-{query.lower().replace(' ', '-')}-matters",
-                "snippet": f"Analyzing the socio-economic implications of {query} in the coming year. What you need to know."
-            }
+        # 1. Prepare parallel search tasks
+        tasks = [
+            self._fetch_yt_results(query, limit // 3),  # Fewer YT results for speed
+            self._fetch_web_results(query, limit)
         ]
         
-        # Fill to limit if needed
-        while len(simulated) < limit and len(simulated) < 5:
-            simulated.append({
-                "title": f"Understanding {query} for Beginners",
-                "url": f"https://learn-{query.lower().replace(' ', '-')}.edu",
-                "snippet": f"An entry-level guide to {query}. Perfect for starting your journey in this domain."
-            })
-            
-        return simulated[:limit]
+        # 2. Add Deep Research only if requested
+        if deep_research:
+            tasks.append(self.researcher.perform_deep_search(query))
+        
+        results_groups = await asyncio.gather(*tasks)
+        
+        # 3. Harvest results
+        yt_results = results_groups[0]
+        web_results = results_groups[1]
+        agentic_results = results_groups[2] if len(results_groups) > 2 else []
+        
+        # 4. Merge and interleave for variety
+        # Prioritize agentic results if available, then interleave YT and Web
+        all_results = agentic_results
+        
+        # Simple interleaving
+        max_len = max(len(yt_results), len(web_results))
+        for i in range(max_len):
+            if i < len(web_results):
+                all_results.append(web_results[i])
+            if i < len(yt_results):
+                all_results.append(yt_results[i])
+        
+        # 5. Deduplicate by URL
+        unique_results = []
+        seen_urls = set()
+        for res in all_results:
+            if res.url not in seen_urls:
+                unique_results.append(res)
+                seen_urls.add(res.url)
 
-    def _synthesize_metadata(self, raw: Dict[str, str], original_query: str) -> ContentMetadata:
-        """Uses AI to synthesize rich cognitive metadata for a search result"""
-        text_for_ai = f"{raw['title']} {raw['snippet']}"
-        
-        # Use AI to detect Category & Mood
-        categories = ["Technology", "Philosophy", "Science", "Education", "Lifestyle", "Finance"]
-        moods = ["educational", "inspiring", "entertaining", "calming", "intense", "humorous"]
-        
-        cat_scores = self.ai.classify_content(text_for_ai, categories)
-        mood_scores = self.ai.classify_content(text_for_ai, moods)
-        
-        best_cat = max(cat_scores, key=cat_scores.get)
-        best_mood = max(mood_scores, key=mood_scores.get)
-        
-        # Deterministic but realistic difficulty based on title words
-        low_res_words = ["beginners", "intro", "easy", "simple", "basics"]
-        high_res_words = ["architecture", "deep dive", "advanced", "complex", "expert"]
-        
-        difficulty = DifficultyLevel.INTERMEDIATE
-        if any(w in raw["title"].lower() for w in low_res_words):
-            difficulty = DifficultyLevel.BEGINNER
-        elif any(w in raw["title"].lower() for w in high_res_words):
-            difficulty = DifficultyLevel.ADVANCED
+        return unique_results[:limit]
 
-        return ContentMetadata(
-            id=str(uuid.uuid5(uuid.NAMESPACE_URL, raw["url"])),
-            title=raw["title"],
-            description=raw["snippet"],
-            content_type=ContentType.ARTICLE,
-            category=best_cat,
-            mood=best_mood,
-            difficulty=difficulty,
-            url=raw["url"],
-            source="internet_search",
-            is_synthetic=True,
-            engagement_score=0.7,
-            cognitive_load=0.6 if difficulty == DifficultyLevel.ADVANCED else 0.4,
-            created_at=datetime.utcnow(),
-            updated_at=datetime.utcnow()
-        )
+    async def _fetch_yt_results(self, query: str, max_res: int) -> List[ContentMetadata]:
+        """Helper to fetch and label YT results"""
+        try:
+            yt_results = self.yt.search(query, max_results=max_res)
+            for res in yt_results:
+                res.source = "internet_search_youtube"
+            return yt_results
+        except Exception as e:
+            print(f"YouTube Search Failed: {e}")
+            return []
+
+    async def _fetch_web_results(self, query: str, max_res: int) -> List[ContentMetadata]:
+        """Helper to fetch and label Linkup web results"""
+        try:
+            # We run this in a thread since requests is synchronous
+            loop = asyncio.get_event_loop()
+            results = await loop.run_in_executor(None, self.linkup.search, query, max_res)
+            return results
+        except Exception as e:
+            print(f"Linkup Search Failed: {e}")
+            return []

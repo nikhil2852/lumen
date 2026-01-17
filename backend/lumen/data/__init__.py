@@ -35,6 +35,9 @@ class ContentDataManager:
     
     def load_from_json(self, file_path: Path) -> List[ContentMetadata]:
         """Load content from JSON file"""
+        if isinstance(file_path, str):
+            file_path = Path(file_path)
+            
         if not file_path.exists():
             raise FileNotFoundError(f"File not found: {file_path}")
         
@@ -59,6 +62,9 @@ class ContentDataManager:
     
     def load_from_csv(self, file_path: Path) -> List[ContentMetadata]:
         """Load content from CSV file"""
+        if isinstance(file_path, str):
+            file_path = Path(file_path)
+            
         if not file_path.exists():
             raise FileNotFoundError(f"File not found: {file_path}")
         

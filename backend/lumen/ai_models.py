@@ -66,6 +66,18 @@ class AIModelManager:
         result = self.classifier(text, candidate_labels)
         return dict(zip(result['labels'], result['scores']))
 
+    def classify_batch(self, texts: List[str], candidate_labels: List[str]) -> List[Dict[str, float]]:
+        """Classify multiple texts into given labels in batch"""
+        if not self.classifier or not texts:
+            return [{label: 1.0/len(candidate_labels) for label in candidate_labels} for _ in texts]
+            
+        results = self.classifier(texts, candidate_labels)
+        # If texts is a single string, results is a dict. If it's a list, it's a list of dicts.
+        if isinstance(results, dict):
+            results = [results]
+            
+        return [dict(zip(r['labels'], r['scores'])) for r in results]
+
     def rank_pairs(self, pairs: List[List[str]]) -> List[float]:
         """
         Score (query, doc) pairs.
