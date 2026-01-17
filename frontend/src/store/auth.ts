@@ -6,6 +6,7 @@ export interface UserProfile {
     name: string;
     preferred_categories: string[];
     learning_goals: string[];
+    weights: Record<string, number>;
     onboarded: boolean;
 }
 
@@ -15,6 +16,7 @@ interface AuthState {
 
     setUser: (user: UserProfile | null) => void;
     setPreferences: (categories: string[], goals: string[]) => void;
+    setWeights: (weights: Record<string, number>) => void;
     logout: () => void;
     setOnboarded: (status: boolean) => void;
 }
@@ -36,6 +38,13 @@ export const useAuthStore = create<AuthState>()(
                     preferred_categories: categories,
                     learning_goals: goals,
                     onboarded: true
+                } : null
+            })),
+
+            setWeights: (weights) => set((state) => ({
+                user: state.user ? {
+                    ...state.user,
+                    weights: weights
                 } : null
             })),
 

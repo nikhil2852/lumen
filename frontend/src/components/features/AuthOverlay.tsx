@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuthStore } from "@/store/auth";
 import { api } from "@/lib/api";
@@ -10,9 +10,17 @@ import { cn } from "@/lib/utils";
 export function AuthOverlay() {
     const [username, setUsername] = useState("");
     const [loading, setLoading] = useState(false);
-    const { isAuthenticated, setUser } = useAuthStore();
+    const { isAuthenticated, user, setUser, logout } = useAuthStore();
 
-    if (isAuthenticated) return null;
+    // Session recovery: If authenticated but missing UID, force re-auth
+    useEffect(() => {
+        if (isAuthenticated && !user?.user_id) {
+            console.log("DEBUG: Invalid session detected, resetting...");
+            logout();
+        }
+    }, [isAuthenticated, user, logout]);
+
+    if (isAuthenticated && user?.user_id) return null;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -20,8 +28,11 @@ export function AuthOverlay() {
 
         setLoading(true);
         try {
-            const userProfile = await api.auth(username);
-            setUser(userProfile);
+            const response = await api.auth(username);
+            console.log("DEBUG: Login Response User:", response.user);
+            if (response.user) {
+                setUser(response.user);
+            }
         } catch (e) {
             console.error("Auth failed:", e);
         } finally {
@@ -58,7 +69,7 @@ export function AuthOverlay() {
                             </div>
                             <div className="space-y-2">
                                 <h1 className="text-3xl font-bold tracking-[0.2em] text-white">IDENTITY SYNC</h1>
-                                <p className="text-xs text-white/40 tracking-widest uppercase">Initializing Cognitive Handshake</p>
+                                <p className="text-xs text-white/40 tracking-widest uppercase italic">Register or re-sync your cognitive link</p>
                             </div>
                         </div>
 
@@ -94,6 +105,9 @@ export function AuthOverlay() {
                                     </>
                                 )}
                             </button>
+                            <p className="text-[10px] text-white/20 tracking-widest uppercase animate-pulse">
+                                New users created automatically upon sync
+                            </p>
                         </form>
 
                         <div className="flex items-center justify-center gap-2 text-[10px] text-white/20 tracking-tighter italic">

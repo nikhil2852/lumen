@@ -3,13 +3,18 @@
 import { useState, useEffect } from "react";
 import { api } from "@/lib/api";
 import { motion, AnimatePresence } from "framer-motion";
-import { Play, Sparkles, ExternalLink, Zap, BookOpen, Film, Tv, Users, Brain, LayoutGrid } from "lucide-react"; // Clock removed (unused)
+import {
+    Play, Sparkles, ExternalLink, Zap, BookOpen, Film, Tv, Users, Brain, LayoutGrid,
+    Mic, Headphones, GraduationCap, FileText, Scroll, ThumbsUp, ThumbsDown
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { RecommendationsControl } from "./RecommendationsControl";
 import { CollaborativeView } from "./CollaborativeView";
 import { useDigitalTwinStore } from "@/store/digital-twin";
 import { useAuthStore } from "@/store/auth";
 import { useDwellTracker } from "@/hooks/useDwellTracker";
+import { useQuery } from "@tanstack/react-query";
+import { HoloSkeleton } from "./HoloSkeleton";
 
 // Types matching backend Pydantic models with extensions for UI
 interface Content {
@@ -20,24 +25,25 @@ interface Content {
     mood: string;
     difficulty: string;
     tags: string[];
-    type?: 'video' | 'movie' | 'book' | 'article'; // Extended type
+    content_type?: 'video' | 'movie' | 'book' | 'article' | 'blog' | 'tutorial' | 'podcast' | 'audio';
     source?: string;
     is_synthetic?: boolean;
+    thumbnail_url?: string;
 }
 
 type ViewMode = 'discovery' | 'collaborative' | 'tuner';
-type ContentFilter = 'all' | 'video' | 'movie' | 'book';
+type ContentFilter = 'all' | 'video' | 'movie' | 'book' | 'article' | 'blog' | 'tutorial' | 'podcast' | 'audio';
 
 export function ContentFeed() {
     const { mode } = useDigitalTwinStore();
     const { user } = useAuthStore();
     const [query, setQuery] = useState("");
-    const [contents, setContents] = useState<Content[]>([]);
-    const [loading, setLoading] = useState(false);
+    const [searchTerm, setSearchTerm] = useState("");
     const [viewMode, setViewMode] = useState<ViewMode>('discovery');
     const [activeFilter, setActiveFilter] = useState<ContentFilter>('all');
+    const [deepResearch, setDeepResearch] = useState(false);
+    const [isPersonalized, setIsPersonalized] = useState(true);
 
-    // Mood-based styling configuration
     const moodStyles = {
         focus: { color: "cyan", text: "text-cyan-400", bg: "bg-cyan-500", border: "border-cyan-500", ring: "ring-cyan-500", shadow: "shadow-[0_0_10px_rgba(34,211,238,0.2)]" },
         immersion: { color: "purple", text: "text-purple-400", bg: "bg-purple-500", border: "border-purple-500", ring: "ring-purple-500", shadow: "shadow-[0_0_10px_rgba(168,85,247,0.2)]" },
@@ -47,37 +53,30 @@ export function ContentFeed() {
 
     const activeStyle = moodStyles[mode as keyof typeof moodStyles] || moodStyles.focus;
 
-    // Initial load
-    useEffect(() => {
-        handleSearch("");
-    }, [user?.user_id, user?.onboarded]);
+    const { data, isLoading } = useQuery({
+        queryKey: ['contents', user?.user_id, searchTerm, deepResearch],
+        queryFn: async () => {
+            if (!user?.user_id) return { results: [], user_state: {} };
+            if (searchTerm.trim() === "") {
+                const res = await api.getRecommendations(user.user_id, 15);
+                setIsPersonalized(true);
+                return res;
+            } else {
+                const res = await api.searchContent(searchTerm, user.user_id, undefined, undefined, deepResearch);
+                setIsPersonalized(false);
+                return res;
+            }
+        },
+        enabled: !!user?.user_id,
+    });
 
-    const handleSearch = async (q: string) => {
-        setLoading(true);
-        try {
-            const res = await api.searchContent(q, user?.user_id);
-            const apiResults = res.results || [];
+    const contents = (data?.results || []) as Content[];
 
-            // Injecting mock movies/books if none exist to demo UI
-            const mockMovies: Content[] = [
-                { id: 'm1', title: 'Blade Runner 2049', description: 'A young blade runner gives rise to a buried secret.', url: '#', mood: 'Intense', difficulty: 'Advanced', tags: ['Sci-Fi', 'Dystopian'], type: 'movie' },
-                { id: 'm2', title: 'Her', description: 'A lonely writer develops an unlikely relationship with an operating system.', url: '#', mood: 'Calming', difficulty: 'Intermediate', tags: ['AI', 'Romance'], type: 'movie' }
-            ];
-            const mockBooks: Content[] = [
-                { id: 'b1', title: 'Neuromancer', description: 'The novel that launched the cyberpunk genre.', url: '#', mood: 'Intense', difficulty: 'Advanced', tags: ['Cyberpunk', 'Hacking'], type: 'book' },
-                { id: 'b2', title: 'Snow Crash', description: 'A mind-bending engaging romp through a future America.', url: '#', mood: 'Inspirational', difficulty: 'Intermediate', tags: ['Metaverse', 'Sci-Fi'], type: 'book' }
-            ];
-
-            const combined = [...apiResults, ...mockMovies, ...mockBooks];
-            setContents(combined);
-        } catch (e) {
-            console.error("Search failed", e);
-        } finally {
-            setLoading(false);
-        }
+    const handleSearch = (q: string) => {
+        setSearchTerm(q);
     };
 
-    const filteredContents = contents.filter(c => activeFilter === 'all' || c.type === activeFilter || (!c.type && activeFilter === 'video'));
+    const filteredContents = contents.filter(c => activeFilter === 'all' || c.content_type === activeFilter);
 
     return (
         <div className="w-full max-w-6xl mx-auto space-y-8 pb-20">
@@ -101,11 +100,19 @@ export function ContentFeed() {
                             className="flex-1 bg-transparent border-none outline-none text-white px-4 py-3 placeholder:text-white/20 font-mono text-sm tracking-wide"
                         />
                         <button
+                            onClick={() => setDeepResearch(!deepResearch)}
+                            className={cn("px-3 text-[10px] font-mono transition-all border-l border-white/5 uppercase tracking-tighter",
+                                deepResearch ? "bg-cyan-500/20 text-cyan-400" : "bg-white/5 text-white/40 hover:text-white/60")}
+                            title="Deep Research Mode (Agentic discovery across social lattice)"
+                        >
+                            {deepResearch ? "Logic: DEEP" : "Logic: FAST"}
+                        </button>
+                        <button
                             onClick={() => handleSearch(query)}
-                            disabled={loading}
+                            disabled={isLoading}
                             className="px-6 bg-white/5 hover:bg-white/10 text-white transition-all border-l border-white/5"
                         >
-                            {loading ? <Zap className="animate-spin w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
+                            {isLoading ? <Zap className="animate-spin w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
                         </button>
                     </div>
                 </div>
@@ -129,24 +136,56 @@ export function ContentFeed() {
                         className="space-y-6"
                     >
                         {/* Filter Tabs */}
-                        <div className="flex gap-2 overflow-x-auto px-6 py-2 scrollbar-hide">
-                            <FilterChip active={activeFilter === 'all'} onClick={() => setActiveFilter('all')} label="ALL" activeStyle={activeStyle} />
-                            <FilterChip active={activeFilter === 'video'} onClick={() => setActiveFilter('video')} icon={Tv} label="VIDEOS" activeStyle={activeStyle} />
-                            <FilterChip active={activeFilter === 'movie'} onClick={() => setActiveFilter('movie')} icon={Film} label="MOVIES" activeStyle={activeStyle} />
-                            <FilterChip active={activeFilter === 'book'} onClick={() => setActiveFilter('book')} icon={BookOpen} label="BOOKS" activeStyle={activeStyle} />
+                        <div className="flex flex-col gap-4">
+                            {isPersonalized && !query && (
+                                <div className="px-6 flex items-center gap-2">
+                                    <Sparkles className={cn("w-4 h-4", activeStyle.text)} />
+                                    <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/40">Suggested For You</span>
+                                </div>
+                            )}
+                            <div className="flex gap-2 overflow-x-auto px-6 py-2 scrollbar-hide">
+                                <FilterChip active={activeFilter === 'all'} onClick={() => setActiveFilter('all')} label="ALL" activeStyle={activeStyle} />
+                                {Array.from(new Set(contents.map(c => c.content_type))).filter(Boolean).map(type => (
+                                    <FilterChip
+                                        key={type}
+                                        active={activeFilter === type}
+                                        onClick={() => setActiveFilter(type as ContentFilter)}
+                                        icon={
+                                            type === 'video' ? Tv :
+                                                type === 'movie' ? Film :
+                                                    type === 'book' ? BookOpen :
+                                                        type === 'article' ? FileText :
+                                                            type === 'podcast' ? Mic :
+                                                                type === 'tutorial' ? GraduationCap :
+                                                                    type === 'audio' ? Headphones :
+                                                                        Scroll
+                                        }
+                                        label={`${type?.toUpperCase()}S`}
+                                        activeStyle={activeStyle}
+                                    />
+                                ))}
+                            </div>
                         </div>
 
                         {/* Masonry Grid */}
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 perspective-1000">
-                            {filteredContents.map((item, i) => (
-                                <HoloCard key={item.id} item={item} index={i} activeStyle={activeStyle} />
-                            ))}
+                            {isLoading ? (
+                                Array.from({ length: 6 }).map((_, i) => (
+                                    <HoloSkeleton key={`skeleton-${i}`} index={i} activeStyle={activeStyle} />
+                                ))
+                            ) : (
+                                <>
+                                    {filteredContents.map((item, i) => (
+                                        <HoloCard key={item.id} item={item} index={i} activeStyle={activeStyle} />
+                                    ))}
 
-                            {filteredContents.length === 0 && !loading && (
-                                <div className="col-span-full h-60 flex flex-col items-center justify-center text-white/20 gap-4 font-mono border border-dashed border-white/10 rounded-3xl">
-                                    <Sparkles size={40} />
-                                    <p>NO SIGNAL FOUND ON THIS FREQUENCY...</p>
-                                </div>
+                                    {filteredContents.length === 0 && (
+                                        <div className="col-span-full h-60 flex flex-col items-center justify-center text-white/20 gap-4 font-mono border border-dashed border-white/10 rounded-3xl">
+                                            <Sparkles size={40} />
+                                            <p>NO SIGNAL FOUND ON THIS FREQUENCY...</p>
+                                        </div>
+                                    )}
+                                </>
                             )}
                         </div>
                     </motion.div>
@@ -201,9 +240,31 @@ function FilterChip({ active, onClick, icon: Icon, label, activeStyle }: { activ
 }
 
 function HoloCard({ item, index, activeStyle }: { item: Content; index: number; activeStyle: any }) {
-    const isMovie = item.type === 'movie';
-    const isBook = item.type === 'book';
     const { trackClick } = useDwellTracker(item.id);
+    const { user } = useAuthStore();
+    const [feedback, setFeedback] = useState<"like" | "dislike" | null>(null);
+
+    const handleFeedback = async (type: "like" | "dislike") => {
+        if (!user?.user_id) return;
+        setFeedback(type);
+        await api.sendFeedback(user.user_id, item.id, type);
+    };
+
+    // Dynamic Type Configuration
+    const typeConfig = {
+        video: { icon: Tv, centerIcon: Play, color: "from-cyan-900/40", glow: "text-cyan-400" },
+        movie: { icon: Film, centerIcon: Film, color: "from-red-900/40", glow: "text-red-400" },
+        book: { icon: BookOpen, centerIcon: BookOpen, color: "from-emerald-900/40", glow: "text-emerald-400" },
+        article: { icon: FileText, centerIcon: Scroll, color: "from-blue-900/40", glow: "text-blue-400" },
+        blog: { icon: Scroll, centerIcon: FileText, color: "from-orange-900/40", glow: "text-orange-400" },
+        podcast: { icon: Mic, centerIcon: Mic, color: "from-purple-900/40", glow: "text-purple-400" },
+        tutorial: { icon: GraduationCap, centerIcon: GraduationCap, color: "from-yellow-900/40", glow: "text-yellow-400" },
+        audio: { icon: Headphones, centerIcon: Headphones, color: "from-indigo-900/40", glow: "text-indigo-400" },
+    };
+
+    const config = typeConfig[item.content_type as keyof typeof typeConfig] || typeConfig.video;
+    const Icon = config.icon;
+    const CenterIcon = config.centerIcon;
 
     return (
         <motion.div
@@ -226,11 +287,19 @@ function HoloCard({ item, index, activeStyle }: { item: Content; index: number; 
                 {/* Header Image Area */}
                 <div className={cn(
                     "h-40 relative overflow-hidden group-hover:scale-[1.02] transition-transform duration-700 ease-out bg-gradient-to-br",
-                    isMovie ? "from-red-900/40 to-black" : isBook ? "from-emerald-900/40 to-black" : "from-gray-900/50 to-black/50"
+                    config.color, "to-black"
                 )}>
+                    {/* Background Overlay Image */}
+                    {item.thumbnail_url && (
+                        <div
+                            className="absolute inset-0 z-0 bg-center bg-cover opacity-60 group-hover:opacity-80 transition-opacity duration-700"
+                            style={{ backgroundImage: `url(${item.thumbnail_url})` }}
+                        />
+                    )}
+                    <div className="absolute inset-0 bg-black/40 z-0 group-hover:bg-black/20 transition-colors" />
                     {/* Icon Badge */}
                     <div className="absolute top-4 left-4 z-20 w-8 h-8 rounded-full bg-black/50 backdrop-blur border border-white/10 flex items-center justify-center text-white/70">
-                        {isMovie ? <Film size={14} /> : isBook ? <BookOpen size={14} /> : <Tv size={14} />}
+                        <Icon size={14} />
                     </div>
 
                     <div className="absolute top-4 right-4 flex gap-2 z-20">
@@ -247,9 +316,7 @@ function HoloCard({ item, index, activeStyle }: { item: Content; index: number; 
 
                     {/* Center Icon */}
                     <div className="absolute inset-0 flex items-center justify-center opacity-20 group-hover:opacity-100 transition duration-500 z-10">
-                        {isMovie ? <Film size={48} className="text-red-400 drop-shadow-[0_0_10px_rgba(248,113,113,0.5)]" /> :
-                            isBook ? <BookOpen size={48} className="text-emerald-400 drop-shadow-[0_0_10px_rgba(52,211,153,0.5)]" /> :
-                                <Play size={48} className={cn(`${activeStyle.text} drop-shadow-[0_0_10px_rgba(255,255,255,0.5)]`)} />}
+                        <CenterIcon size={48} className={cn(`${config.glow} drop-shadow-[0_0_10px_rgba(255,255,255,0.3)]`)} />
                     </div>
                 </div>
 
@@ -274,14 +341,30 @@ function HoloCard({ item, index, activeStyle }: { item: Content; index: number; 
                                 <span className="text-[9px] text-cyan-400/60 font-mono uppercase tracking-tighter">Source: {item.source}</span>
                             )}
                         </div>
-                        <a
-                            href={item.url}
-                            target="_blank"
-                            onClick={trackClick}
-                            className="p-1.5 hover:bg-white/10 rounded-full text-white/50 hover:text-white transition"
-                        >
-                            <ExternalLink size={14} />
-                        </a>
+
+                        <div className="flex items-center gap-2">
+                            <button
+                                onClick={(e) => { e.stopPropagation(); handleFeedback('like'); }}
+                                className={cn("p-1.5 rounded-full hover:bg-white/10 transition", feedback === 'like' ? "text-emerald-400 bg-emerald-400/10" : "text-white/20 hover:text-white")}
+                            >
+                                <ThumbsUp size={14} />
+                            </button>
+                            <button
+                                onClick={(e) => { e.stopPropagation(); handleFeedback('dislike'); }}
+                                className={cn("p-1.5 rounded-full hover:bg-white/10 transition", feedback === 'dislike' ? "text-red-400 bg-red-400/10" : "text-white/20 hover:text-white")}
+                            >
+                                <ThumbsDown size={14} />
+                            </button>
+                            <div className="w-px h-3 bg-white/10 mx-1" />
+                            <a
+                                href={item.url}
+                                target="_blank"
+                                onClick={trackClick}
+                                className="p-1.5 hover:bg-white/10 rounded-full text-white/50 hover:text-white transition"
+                            >
+                                <ExternalLink size={14} />
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>

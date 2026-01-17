@@ -4,7 +4,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuthStore } from "@/store/auth";
 import { api } from "@/lib/api";
-import { Sparkles, Check, ChevronRight, Brain, Zap, Compass, Rocket } from "lucide-react";
+import { Sparkles, Check, ChevronRight, Brain, Zap, Compass, Rocket, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const CATEGORIES = [
@@ -31,7 +31,7 @@ export function OnboardingFlow() {
     const [selectedIntents, setSelectedIntents] = useState<string[]>([]);
     const [loading, setLoading] = useState(false);
 
-    const { user, setPreferences, isAuthenticated } = useAuthStore();
+    const { user, setPreferences, isAuthenticated, logout } = useAuthStore();
 
     if (!isAuthenticated || user?.onboarded) return null;
 
@@ -48,13 +48,25 @@ export function OnboardingFlow() {
     };
 
     const handleFinish = async () => {
-        if (!user?.user_id) return;
+        console.log("DEBUG: Current User in Store:", user);
+        const uid = user?.user_id || (user as any)?.id;
+        console.log("DEBUG: Finishing onboarding for UID:", uid);
+
+        if (!uid) {
+            console.error("DEBUG: No User ID found in store");
+            return;
+        }
+
         setLoading(true);
         try {
-            await api.updatePreferences(user.user_id, selectedCategories, selectedIntents);
+            console.log("DEBUG: Sending preferences to backend...");
+            await api.updatePreferences(uid, selectedCategories, selectedIntents);
+            console.log("DEBUG: Preferences updated successfully, syncing store...");
             setPreferences(selectedCategories, selectedIntents);
         } catch (e) {
-            console.error("Preference update failed:", e);
+            console.error("DEBUG: Preference update failed:", e);
+            // Fallback: sync local store anyway to let the user proceed
+            setPreferences(selectedCategories, selectedIntents);
         } finally {
             setLoading(false);
         }
@@ -192,6 +204,13 @@ export function OnboardingFlow() {
                                         className="text-white/40 hover:text-white transition-colors text-xs font-bold tracking-widest"
                                     >
                                         RE-ALIGN DOMAINS
+                                    </button>
+                                    <button
+                                        onClick={logout}
+                                        className="text-red-500/40 hover:text-red-400 transition-colors text-[10px] font-bold tracking-widest flex items-center gap-2"
+                                    >
+                                        <LogOut className="w-3 h-3" />
+                                        ABORT SYNC
                                     </button>
                                     <button
                                         disabled={loading || selectedIntents.length === 0}

@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://127.0.0.1:8000';
+const API_BASE_URL = '/api';
 
 export interface HealthCheck {
     status: string;
@@ -48,24 +48,52 @@ export const api = {
         const res = await fetch(`${API_BASE_URL}/user/preferences`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ user_id: userId, preferred_categories: categories, learning_goals: goals })
+            body: JSON.stringify({
+                user_id: userId,
+                preferred_categories: categories,
+                learning_goals: goals,
+                onboarded: true
+            })
         });
         return res.json();
     },
 
     // --- Bio-Sensor & Twin ---
-    updateTelemetry: async (userId: string, scrollSpeed: number, clickDelay: number, scrollDepth: number) => {
-        const res = await fetch(`${API_BASE_URL}/user/telemetry`, {
+    updateTelemetryBatch: async (userId: string, interactions: any[], sensorData: any) => {
+        const res = await fetch(`${API_BASE_URL}/user/telemetry/batch`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 user_id: userId,
-                scroll_speed: scrollSpeed,
-                click_delay: clickDelay,
-                scroll_depth: scrollDepth
+                interactions,
+                sensor_data: sensorData
             }),
         });
         return res.json();
+    },
+
+    sendFeedback: async (userId: string, contentId: string, feedback: "like" | "dislike") => {
+        const res = await fetch(`${API_BASE_URL}/user/feedback`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                user_id: userId,
+                content_id: contentId,
+                feedback
+            }),
+        });
+        return res.json();
+    },
+
+    getHistory: async (userId: string) => {
+        try {
+            const res = await fetch(`${API_BASE_URL}/user/history/${userId}`);
+            if (!res.ok) return [];
+            return res.json();
+        } catch (e) {
+            console.error("History Fetch Error:", e);
+            return [];
+        }
     },
 
     logInteraction: async (interaction: any) => {
@@ -87,11 +115,12 @@ export const api = {
     },
 
     // --- Content ---
-    searchContent: async (query: string, userId?: string, category?: string, difficulty?: string) => {
+    searchContent: async (query: string, userId?: string, category?: string, difficulty?: string, deepResearch?: boolean) => {
         const params = new URLSearchParams({ query });
         if (userId) params.append("user_id", userId);
         if (category) params.append("category", category);
         if (difficulty) params.append("difficulty", difficulty);
+        if (deepResearch) params.append("deep_research", "true");
 
         try {
             const res = await fetch(`${API_BASE_URL}/content/search?${params}`);
@@ -101,6 +130,44 @@ export const api = {
             console.error("Content Search Error:", e);
             return { results: [], user_state: {} };
         }
+    },
+
+    getRecommendations: async (userId: string, limit: number = 15) => {
+        try {
+            const res = await fetch(`${API_BASE_URL}/recommendations?user_id=${userId}&limit=${limit}`);
+            if (!res.ok) throw new Error("Recommendations request failed");
+            return res.json();
+        } catch (e) {
+            console.error("Recommendations Error:", e);
+            return { results: [], user_state: {} };
+        }
+    },
+
+    // --- Narrative Engine ---
+    getArcs: async (userId: string) => {
+        const res = await fetch(`${API_BASE_URL}/narrative/arcs/${userId}`);
+        return res.json();
+    },
+
+    getArc: async (arcId: string) => {
+        const res = await fetch(`${API_BASE_URL}/narrative/arc/${arcId}`);
+        return res.json();
+    },
+
+    completeStep: async (stepId: string) => {
+        const res = await fetch(`${API_BASE_URL}/narrative/step/${stepId}/complete`, {
+            method: "POST"
+        });
+        return res.json();
+    },
+
+    generateArc: async (userId: string, topic: string) => {
+        const res = await fetch(`${API_BASE_URL}/narrative/arc/generate`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ user_id: userId, topic })
+        });
+        return res.json();
     },
 
     // --- Chameleon UI ---

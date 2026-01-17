@@ -74,7 +74,7 @@ export default function Home() {
                 <div className="flex items-center gap-4 border-r border-white/10 pr-6 mr-2">
                   <div className="text-right hidden sm:block">
                     <p className="text-[10px] text-white/40 tracking-widest leading-none">IDENTITY</p>
-                    <p className="text-sm font-bold text-white tracking-widest">{user?.name.toUpperCase()}</p>
+                    <p className="text-sm font-bold text-white tracking-widest">{user?.name?.toUpperCase()}</p>
                   </div>
                   <button
                     onClick={logout}

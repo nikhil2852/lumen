@@ -11,12 +11,19 @@ interface ChameleonWrapperProps {
 }
 
 export function ChameleonWrapper({ children, className }: ChameleonWrapperProps) {
-    const { mode } = useDigitalTwinStore();
+    const { mode, theme } = useDigitalTwinStore();
 
     useEffect(() => {
         // Sync theme with digital twin mode
         document.body.dataset.theme = mode;
-    }, [mode]);
+
+        // Apply Generative CSS Variables
+        if (theme?.css_variables) {
+            Object.entries(theme.css_variables).forEach(([key, value]) => {
+                document.documentElement.style.setProperty(key, value);
+            });
+        }
+    }, [mode, theme]);
 
     return (
         <motion.div

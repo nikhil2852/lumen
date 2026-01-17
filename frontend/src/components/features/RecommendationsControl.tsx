@@ -3,12 +3,14 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Settings, Sliders, Activity, Brain, User, Save, RefreshCw } from "lucide-react";
+import { useAuthStore } from "@/store/auth";
 
 export function RecommendationsControl() {
+    const { user } = useAuthStore();
     const [weights, setWeights] = useState({
         serendipity: 50,
-        relevance: 80,
-        mood: 30,
+        precision: 80,
+        complexity: 30,
     });
 
     const [activeAgents, setActiveAgents] = useState({
@@ -26,6 +28,36 @@ export function RecommendationsControl() {
         setActiveAgents(prev => ({ ...prev, [key]: !prev[key] }));
     };
 
+    const handleApply = async () => {
+        try {
+            const response = await fetch('/api/user/preferences', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    user_id: user?.user_id || 'test_user',
+                    weights: {
+                        serendipity: weights.serendipity / 100,
+                        precision: weights.precision / 100,
+                        complexity: weights.complexity / 100
+                    }
+                })
+            });
+            if (response.ok) {
+                console.log('Settings applied successfully');
+            }
+        } catch (error) {
+            console.error('Failed to apply settings:', error);
+        }
+    };
+
+    const handleReset = () => {
+        setWeights({
+            serendipity: 50,
+            precision: 80,
+            complexity: 50,
+        });
+    };
+
     return (
         <motion.div
             initial={{ opacity: 0, x: 20 }}
@@ -34,7 +66,7 @@ export function RecommendationsControl() {
         >
             <div className="flex items-center gap-2 text-cyan-400 border-b border-white/10 pb-4">
                 <Brain className="w-5 h-5" />
-                <h2 className="text-lg font-bold tracking-widest uppercase">Agentic Tuner</h2>
+                <h2 className="text-lg font-bold tracking-widest uppercase">Reality Tuner</h2>
             </div>
 
             {/* Neural Weights Section */}
@@ -77,8 +109,8 @@ export function RecommendationsControl() {
                             key={key}
                             onClick={() => toggleAgent(key as keyof typeof activeAgents)}
                             className={`px-3 py-2 rounded-lg text-xs font-bold border transition-all duration-300 flex items-center justify-between ${isActive
-                                    ? 'bg-cyan-500/10 border-cyan-500/50 text-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.1)]'
-                                    : 'bg-white/5 border-white/5 text-gray-500 hover:border-white/20'
+                                ? 'bg-cyan-500/10 border-cyan-500/50 text-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.1)]'
+                                : 'bg-white/5 border-white/5 text-gray-500 hover:border-white/20'
                                 }`}
                         >
                             <span className="uppercase">{key}</span>
@@ -90,11 +122,17 @@ export function RecommendationsControl() {
 
             {/* Actions */}
             <div className="pt-4 flex gap-3">
-                <button className="flex-1 py-2 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 rounded-lg text-xs font-bold text-white transition-all flex items-center justify-center gap-2">
+                <button
+                    onClick={handleReset}
+                    className="flex-1 py-2 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 rounded-lg text-xs font-bold text-white transition-all flex items-center justify-center gap-2"
+                >
                     <RefreshCw className="w-3 h-3" />
                     RESET
                 </button>
-                <button className="flex-1 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 rounded-lg text-xs font-bold text-white shadow-lg shadow-cyan-900/20 transition-all flex items-center justify-center gap-2">
+                <button
+                    onClick={handleApply}
+                    className="flex-1 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 rounded-lg text-xs font-bold text-white shadow-lg shadow-cyan-900/20 transition-all flex items-center justify-center gap-2"
+                >
                     <Save className="w-3 h-3" />
                     APPLY
                 </button>

@@ -6,95 +6,96 @@ import { useDigitalTwinStore } from "@/store/digital-twin";
 import { useAuthStore } from "@/store/auth";
 
 export function BioSensor() {
+    // Buffers
+    const interactionBuffer = useRef<any[]>([]);
+    const scrollSpeedAccumulator = useRef<number[]>([]);
+
+    // State Tracking
     const lastScrollY = useRef(0);
     const lastScrollTime = useRef(Date.now());
-    const scrollSpeedAccumulator = useRef<number[]>([]);
-    const lastScrollSpeed = useRef(0); // Added ref for last scroll speed
-    const lastClickDelay = useRef(0); // Added ref for last click delay
-
-    const { user } = useAuthStore(); // Added useAuthStore hook
-    const { updateState } = useDigitalTwinStore(); // Changed from updateTwin to updateState and destructuring
-
-    // Send telemetry to backend every 2 seconds
-    useEffect(() => {
-        const interval = setInterval(async () => {
-            // Check for mock mode
-            const isMockMode = new URLSearchParams(window.location.search).get("mock") === "true";
-
-            if (isMockMode) {
-                // Just poll state, don't send telemetry
-                try {
-                    const res = await fetch("http://localhost:8000/user/state");
-                    const state = await res.json();
-                    updateState(state); // Changed from updateTwin to updateState
-                    console.log("📡 [Mock Mode] Synced State:", state);
-                } catch (e) {
-                    console.error("Mock Sync Failed:", e);
-                }
-                return;
-            }
-
-            // 1. Get User
-            if (!user?.user_id) return;
-
-            // Calculate average scroll speed
-            const speeds = scrollSpeedAccumulator.current;
-            const avgSpeed = speeds.length > 0
-                ? speeds.reduce((a, b) => a + b, 0) / speeds.length
-                : 0;
-
-            // Mock click delay for now
-            const mockClickDelay = Math.random() * 200;
-
-            try {
-                // 1. Send to Backend Bio-Sensor
-                const newState = await api.updateTelemetry(user.user_id, avgSpeed, mockClickDelay, maxScrollDepth.current);
-
-                // 2. Update Local Store
-                updateState(newState);
-
-                console.log("📡 Bio-Sensor Telemetry Sent:", { avgSpeed, newState });
-            } catch (e) {
-                console.error("Bio-Sensor Sync Failed:", e);
-            }
-
-            // Reset accumulator
-            scrollSpeedAccumulator.current = [];
-        }, 2000);
-
-        return () => clearInterval(interval);
-    }, [updateState, user?.user_id]);
-
     const maxScrollDepth = useRef(0);
 
-    // Track Scroll Physics & Depth
+    const { user } = useAuthStore();
+    const { updateState } = useDigitalTwinStore();
+
+    // 1. Flush Telemetry Every 10s
+    useEffect(() => {
+        const interval = setInterval(async () => {
+            if (!user?.user_id) return;
+
+            // Calculate aggregated sensor data
+            const speeds = scrollSpeedAccumulator.current;
+            const avgSpeed = speeds.length > 0 ? speeds.reduce((a, b) => a + b, 0) / speeds.length : 0;
+
+            const sensorData = {
+                scroll_speed: avgSpeed,
+                scroll_depth: maxScrollDepth.current,
+                click_delay: Math.random() * 200, // Placeholder
+                click_latency_variance: 0.0
+            };
+
+            const payload = {
+                interactions: [...interactionBuffer.current],
+                sensor_data: sensorData
+            };
+
+            // Only send if there's activity
+            if (payload.interactions.length > 0 || avgSpeed > 0) {
+                try {
+                    const newState = await api.updateTelemetryBatch(
+                        user.user_id,
+                        payload.interactions,
+                        payload.sensor_data
+                    );
+                    updateState(newState);
+                    console.log("📡 Batch Telemetry Sent:", { count: payload.interactions.length, speed: avgSpeed });
+                } catch (e) {
+                    console.error("Telemetry Sync Failed:", e);
+                }
+            }
+
+            // Clear buffers
+            interactionBuffer.current = [];
+            scrollSpeedAccumulator.current = [];
+
+        }, 10000); // 10s Interval
+
+        return () => clearInterval(interval);
+    }, [user?.user_id, updateState]);
+
+    // 2. Track Scroll Physics
     useEffect(() => {
         const handleScroll = () => {
             const currentY = window.scrollY;
             const currentTime = Date.now();
             const timeDiff = currentTime - lastScrollTime.current;
 
-            // Calculate Depth
             const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
             const currentDepth = totalHeight > 0 ? (currentY / totalHeight) * 100 : 0;
-            if (currentDepth > maxScrollDepth.current) {
-                maxScrollDepth.current = currentDepth;
-            }
+            if (currentDepth > maxScrollDepth.current) maxScrollDepth.current = currentDepth;
 
-            if (timeDiff > 50) { // Sampling rate
+            if (timeDiff > 50) {
                 const distance = Math.abs(currentY - lastScrollY.current);
-                const speed = (distance / timeDiff) * 1000; // pixels per second
-
+                const speed = (distance / timeDiff) * 1000;
                 scrollSpeedAccumulator.current.push(speed);
-
                 lastScrollY.current = currentY;
                 lastScrollTime.current = currentTime;
             }
         };
 
+        const handleInteraction = (e: MouseEvent | KeyboardEvent) => {
+            // We can push raw events here if needed, or specific component interactions
+            // For now, let's just track activity variance
+        };
+
         window.addEventListener("scroll", handleScroll, { passive: true });
-        return () => window.removeEventListener("scroll", handleScroll);
+        // window.addEventListener("click", handleInteraction);
+
+        return () => {
+            window.removeEventListener("scroll", handleScroll);
+            // window.removeEventListener("click", handleInteraction);
+        };
     }, []);
 
-    return null; // Headless component
+    return null;
 }

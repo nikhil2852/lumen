@@ -1,7 +1,8 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Brain, Cpu, Users, Activity, Sparkles, Zap, Bot } from "lucide-react";
+import { Brain, Cpu, Users, Activity, Sparkles, Zap, Bot, History } from "lucide-react";
+import Link from "next/link";
 
 export function DashboardHeader() {
     return (
@@ -66,6 +67,9 @@ export function DashboardHeader() {
                 <div className="flex flex-col items-end gap-2">
                     <span className="text-[10px] font-mono text-gray-500 tracking-widest uppercase">Swarm Link</span>
                     <div className="flex items-center gap-3">
+                        <Link href="/history" className="w-8 h-8 rounded-full border border-white/10 bg-white/5 flex items-center justify-center text-white/50 hover:text-white hover:bg-white/10 transition" title="Knowledge Vault">
+                            <History size={14} />
+                        </Link>
                         <div className="flex -space-x-2 overflow-hidden">
                             <img
                                 src="https://api.dicebear.com/7.x/avataaars/svg?seed=Nikhil"
