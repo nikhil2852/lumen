@@ -1,0 +1,103 @@
+[
+    {
+        "id": "yt_python_101",
+        "title": "Python for Beginners - Full Course",
+        "description": "Learn Python programming from scratch. This comprehensive course covers variables, loops, functions, and object-oriented programming.",
+        "content_type": "video",
+        "category": "Programming",
+        "difficulty": "beginner",
+        "mood": "educational",
+        "duration_minutes": 240,
+        "url": "https://youtube.com/watch?v=rfscVS0vtbw",
+        "tags": [
+            "python",
+            "coding",
+            "tutorial"
+        ],
+        "cognitive_load": 0.3,
+        "engagement_score": 0.9,
+        "quality_rating": 4.8,
+        "creator": "freeCodeCamp.org"
+    },
+    {
+        "id": "yt_neuro_huberman",
+        "title": "Dopamine & Motivation",
+        "description": "Understand the neuroscience of dopamine and how to leverage it for sustained focus and motivation.",
+        "content_type": "video",
+        "category": "Science",
+        "difficulty": "advanced",
+        "mood": "educational",
+        "duration_minutes": 120,
+        "url": "https://youtube.com/watch?v=QmOF0crdyRU",
+        "tags": [
+            "neuroscience",
+            "huberman",
+            "focus"
+        ],
+        "cognitive_load": 0.8,
+        "engagement_score": 0.95,
+        "quality_rating": 4.9,
+        "creator": "Andrew Huberman"
+    },
+    {
+        "id": "yt_lofi_girl",
+        "title": "lofi hip hop radio - beats to relax/study to",
+        "description": "A continuous stream of chill beats for studying, working, or relaxing.",
+        "content_type": "video",
+        "category": "Music",
+        "difficulty": "beginner",
+        "mood": "calming",
+        "duration_minutes": 0,
+        "url": "https://youtube.com/watch?v=jfKfPfyJRdk",
+        "tags": [
+            "lofi",
+            "study",
+            "relax",
+            "music"
+        ],
+        "cognitive_load": 0.1,
+        "engagement_score": 0.8,
+        "quality_rating": 5.0,
+        "creator": "Lofi Girl"
+    },
+    {
+        "id": "art_history_101",
+        "title": "The Renaissance: Was it a Thing?",
+        "description": "An deep dive into the cultural and artistic movement that bridged the Middle Ages and modern history.",
+        "content_type": "article",
+        "category": "History",
+        "difficulty": "intermediate",
+        "mood": "educational",
+        "duration_minutes": 15,
+        "url": "https://www.CrashCourse.com/history",
+        "tags": [
+            "history",
+            "art",
+            "renaissance"
+        ],
+        "cognitive_load": 0.5,
+        "engagement_score": 0.7,
+        "quality_rating": 4.5,
+        "creator": "CrashCourse"
+    },
+    {
+        "id": "yt_veritasium_entropy",
+        "title": "The Most Misunderstood Concept in Physics",
+        "description": "Entropy is not just disorder. A visual explanation of the Second Law of Thermodynamics.",
+        "content_type": "video",
+        "category": "Science",
+        "difficulty": "intermediate",
+        "mood": "inspiring",
+        "duration_minutes": 20,
+        "url": "https://youtube.com/watch?v=DxL2HoqLbyA",
+        "tags": [
+            "physics",
+            "science",
+            "entropy"
+        ],
+        "cognitive_load": 0.6,
+        "engagement_score": 0.92,
+        "quality_rating": 4.9,
+        "creator": "Veritasium"
+    }
+]
