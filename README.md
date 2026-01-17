@@ -49,12 +49,9 @@ Core Pydantic models defining `ContentMetadata`, `CognitiveState`, and `UserInte
 git clone https://github.com/nikhil2852/lumen.git
 cd lumen
 
-# Create Virtual Environment
-python3 -m venv .venv
-source .venv/bin/activate
-
-# Install Dependencies
-pip install -r requirements.txt
+# Install dependencies with uv
+# This creates the .venv and installs everything
+uv sync
 ```
 
 ### 2. Run the Walkthrough Notebook
@@ -62,21 +59,21 @@ pip install -r requirements.txt
 This is the best way to understand the system logic.
 
 ```bash
-# Start Jupyter
-jupyter notebook lumen_walkthrough.ipynb
+# Start Jupyter via uv
+uv run jupyter notebook lumen_walkthrough.ipynb
 ```
 
 ### 3. Run the Full Stack App (Optional)
 
-**Backend (FastAPI)**
+#### Backend (FastAPI)
 
 ```bash
-# From root
+# From root (runs uvicorn inside the managed environment)
 cd backend
-python -m uvicorn main:app --reload
+uv run python -m uvicorn main:app --reload
 ```
 
-**Frontend (Next.js)**
+#### Frontend (Next.js)
 
 ```bash
 # From root
@@ -94,16 +91,25 @@ Access the app at `http://localhost:3000`.
 ```mermaid
 graph TD
     User((User)) -->|Interactions| Frontend[Next.js Frontend]
-    Frontend -->|Telemetry| BioSensor[Bio-Sensor Engine]
-    BioSensor -->|Signals| DigitalTwin[Digital Twin Core]
     
-    DigitalTwin -->|Cognitive State| RealityTuner[Reality Tuner]
-    DigitalTwin -->|State| Chameleon[Chameleon UI]
+    subgraph Backend [Lumen Brain (FastAPI)]
+        BioSensor[Bio-Sensor Engine]
+        DigitalTwin[Digital Twin Core]
+        RealityTuner[Reality Tuner]
+        Chameleon[Chameleon UI]
+        Ingest[Ingestion Pipeline]
+    end
+
+    Frontend -->|Telemetry| BioSensor
+    BioSensor -->|Signals| DigitalTwin
     
-    Linkup[Linkup API] -->|Search Results| Inest[Ingestion Pipeline]
-    YouTube[YouTube API] -->|Video Data| Inest
+    DigitalTwin -->|Cognitive State| RealityTuner
+    DigitalTwin -->|State| Chameleon
     
-    Inest -->|Embeddings| ChromaDB[(ChromaDB Vector Store)]
+    Linkup[Linkup API] -->|Search Results| Ingest
+    YouTube[YouTube API] -->|Video Data| Ingest
+    
+    Ingest -->|Embeddings| ChromaDB[(ChromaDB Vector Store)]
     
     ChromaDB -->|Candidates| RealityTuner
     RealityTuner -->|Ranked Feed| Frontend
@@ -115,7 +121,7 @@ graph TD
 ## 🧠 Core Modules
 
 | Module | Description |
-|--------|-------------|
+| :--- | :--- |
 | **`lumen.digital_twin`** | State machine managing Fatigue, Focus, and Dopamine levels. |
 | **`lumen.reality_tuner`** | Ranking logic that adjusts weights (e.g., boosts "Calming" content when high fatigue). |
 | **`lumen.chameleon_ui`** | Generates UI themes (colors, glassmorphism) from content mood & user state. |
