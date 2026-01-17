@@ -1,103 +1,269 @@
 [
     {
-        "id": "yt_python_101",
-        "title": "Python for Beginners - Full Course",
-        "description": "Learn Python programming from scratch. This comprehensive course covers variables, loops, functions, and object-oriented programming.",
-        "content_type": "video",
-        "category": "Programming",
-        "difficulty": "beginner",
-        "mood": "educational",
-        "duration_minutes": 240,
-        "url": "https://youtube.com/watch?v=rfscVS0vtbw",
-        "tags": [
-            "python",
-            "coding",
-            "tutorial"
+        "id": "linkup_arxiv_2401.12345",
+        "title": "Attention as a Finite Resource: Cognitive Modeling in AI Agents",
+        "description": "A comprehensive study on modeling human attention spans in reinforcement learning agents. Proposes a 'fatigue' variable similar to biological neurotransmitters.",
+        "content_type": "article",
+        "category": "Artificial Intelligence",
+        "subcategories": [
+            "Cognitive Science",
+            "Reinforcement Learning"
         ],
-        "cognitive_load": 0.3,
-        "engagement_score": 0.9,
+        "mood": "educational",
+        "difficulty": "expert",
+        "duration_minutes": 25,
+        "url": "https://arxiv.org/abs/2401.12345",
+        "thumbnail_url": null,
+        "tags": [
+            "ai",
+            "attention",
+            "research",
+            "paper"
+        ],
+        "learning_objectives": [
+            "Understand cognitive resource modeling",
+            "Apply fatigue constraints to RL"
+        ],
+        "engagement_score": 0.4,
+        "cognitive_load": 0.95,
         "quality_rating": 4.8,
-        "creator": "freeCodeCamp.org"
+        "creator": "Dr. Sarah Chen et al.",
+        "source": "linkup_deep_search",
+        "is_synthetic": false,
+        "metadata": {
+            "journal": "arXiv",
+            "citations": 45
+        }
     },
     {
-        "id": "yt_neuro_huberman",
-        "title": "Dopamine & Motivation",
-        "description": "Understand the neuroscience of dopamine and how to leverage it for sustained focus and motivation.",
-        "content_type": "video",
-        "category": "Science",
-        "difficulty": "advanced",
-        "mood": "educational",
-        "duration_minutes": 120,
-        "url": "https://youtube.com/watch?v=QmOF0crdyRU",
+        "id": "linkup_medium_flow_state",
+        "title": "Hacking Flow: How to Trigger Deep Work in 15 Minutes",
+        "description": "Practical techniques to enter a flow state using auditory triggers and environment design.",
+        "content_type": "blog",
+        "category": "Productivity",
+        "subcategories": [
+            "Biohacking",
+            "Psychology"
+        ],
+        "mood": "inspiring",
+        "difficulty": "beginner",
+        "duration_minutes": 8,
+        "url": "https://medium.com/better-humans/hacking-flow",
+        "thumbnail_url": "https://miro.medium.com/flow.jpg",
         "tags": [
-            "neuroscience",
-            "huberman",
+            "productivity",
+            "flow",
             "focus"
         ],
-        "cognitive_load": 0.8,
-        "engagement_score": 0.95,
-        "quality_rating": 4.9,
-        "creator": "Andrew Huberman"
-    },
-    {
-        "id": "yt_lofi_girl",
-        "title": "lofi hip hop radio - beats to relax/study to",
-        "description": "A continuous stream of chill beats for studying, working, or relaxing.",
-        "content_type": "video",
-        "category": "Music",
-        "difficulty": "beginner",
-        "mood": "calming",
-        "duration_minutes": 0,
-        "url": "https://youtube.com/watch?v=jfKfPfyJRdk",
-        "tags": [
-            "lofi",
-            "study",
-            "relax",
-            "music"
+        "learning_objectives": [
+            "Learn flow triggers",
+            "Optimize workspace"
         ],
-        "cognitive_load": 0.1,
-        "engagement_score": 0.8,
-        "quality_rating": 5.0,
-        "creator": "Lofi Girl"
+        "engagement_score": 0.85,
+        "cognitive_load": 0.3,
+        "quality_rating": 4.2,
+        "creator": "Tim Ferriss (Mock)",
+        "source": "linkup_standard",
+        "is_synthetic": false,
+        "metadata": {
+            "views": 125000
+        }
     },
     {
-        "id": "art_history_101",
-        "title": "The Renaissance: Was it a Thing?",
-        "description": "An deep dive into the cultural and artistic movement that bridged the Middle Ages and modern history.",
+        "id": "linkup_tweet_thread_rust",
+        "title": "Why Rust is the Future of Systems Programming (Thread)",
+        "description": "A detailed breakdown of memory safety features in Rust vs C++.",
         "content_type": "article",
-        "category": "History",
-        "difficulty": "intermediate",
-        "mood": "educational",
-        "duration_minutes": 15,
-        "url": "https://www.CrashCourse.com/history",
-        "tags": [
-            "history",
-            "art",
-            "renaissance"
+        "category": "Programming",
+        "subcategories": [
+            "Systems",
+            "Rust"
         ],
-        "cognitive_load": 0.5,
-        "engagement_score": 0.7,
+        "mood": "educational",
+        "difficulty": "intermediate",
+        "duration_minutes": 5,
+        "url": "https://twitter.com/rust_lang/status/1234567890",
+        "tags": [
+            "rust",
+            "coding",
+            "systems"
+        ],
+        "learning_objectives": [
+            "Compare Rust and C++",
+            "Understand memory safety"
+        ],
+        "engagement_score": 0.92,
+        "cognitive_load": 0.6,
         "quality_rating": 4.5,
-        "creator": "CrashCourse"
+        "creator": "Rust Language",
+        "source": "linkup_social",
+        "is_synthetic": false,
+        "metadata": {
+            "likes": 5000,
+            "retweets": 1200
+        }
     },
     {
-        "id": "yt_veritasium_entropy",
-        "title": "The Most Misunderstood Concept in Physics",
-        "description": "Entropy is not just disorder. A visual explanation of the Second Law of Thermodynamics.",
+        "id": "linkup_jstor_dopamine",
+        "title": "Dopaminergic Pathways and Screen Addiction: A Longitudinal Study",
+        "description": "Academic research analyzing the impact of short-form video content on adolescent dopamine receptor density.",
+        "content_type": "article",
+        "category": "Neuroscience",
+        "subcategories": [
+            "Addiction",
+            "Psychology"
+        ],
+        "mood": "educational",
+        "difficulty": "advanced",
+        "duration_minutes": 40,
+        "url": "https://jstor.org/stable/123456",
+        "tags": [
+            "neuroscience",
+            "dopamine",
+            "addiction"
+        ],
+        "learning_objectives": [
+            "Analyze screen addiction mechanisms",
+            "Review longitudinal data"
+        ],
+        "engagement_score": 0.3,
+        "cognitive_load": 0.9,
+        "quality_rating": 4.9,
+        "creator": "Journal of Neuroscience",
+        "source": "linkup_deep_search",
+        "is_synthetic": false,
+        "metadata": {
+            "dataset_size": "N=5000"
+        }
+    },
+    {
+        "id": "yt_huberman_sleep",
+        "title": "Sleep Toolkit: Tools for Optimizing Sleep & Sleep-Wake Timing",
+        "description": "Dr. Andrew Huberman discusses the science of sleep and actionable tools for better rest.",
+        "content_type": "video",
+        "category": "Health",
+        "subcategories": [
+            "Neuroscience",
+            "Sleep"
+        ],
+        "mood": "educational",
+        "difficulty": "intermediate",
+        "duration_minutes": 120,
+        "url": "https://youtube.com/watch?v=nm1TxQj9IsQ",
+        "tags": [
+            "health",
+            "sleep",
+            "huberman"
+        ],
+        "learning_objectives": [
+            "Improve sleep hygiene",
+            "Understand circadian rhythms"
+        ],
+        "engagement_score": 0.9,
+        "cognitive_load": 0.5,
+        "quality_rating": 4.95,
+        "creator": "Andrew Huberman",
+        "source": "youtube_api",
+        "is_synthetic": false,
+        "metadata": {
+            "views": 5000000
+        }
+    },
+    {
+        "id": "linkup_financial_times_ai",
+        "title": "The Economics of Generative AI: Winner Takes All?",
+        "description": "An economic analysis of the AI market structure and potential monopolies.",
+        "content_type": "article",
+        "category": "Economics",
+        "subcategories": [
+            "Tech",
+            "Business"
+        ],
+        "mood": "educational",
+        "difficulty": "advanced",
+        "duration_minutes": 12,
+        "url": "https://ft.com/content/ai-economics",
+        "tags": [
+            "economics",
+            "ai",
+            "business"
+        ],
+        "learning_objectives": [
+            "Analyze AI market trends",
+            "Understand monopoly risks"
+        ],
+        "engagement_score": 0.7,
+        "cognitive_load": 0.75,
+        "quality_rating": 4.7,
+        "creator": "Financial Times",
+        "source": "linkup_standard",
+        "is_synthetic": false,
+        "metadata": {
+            "paywall": true
+        }
+    },
+    {
+        "id": "linkup_dev_to_fastapi",
+        "title": "Building High-Performance APIs with FastAPI and AsyncPG",
+        "description": "A code-heavy tutorial on optimizing database connections in Python web services.",
+        "content_type": "tutorial",
+        "category": "Programming",
+        "subcategories": [
+            "Python",
+            "Backend"
+        ],
+        "mood": "educational",
+        "difficulty": "intermediate",
+        "duration_minutes": 20,
+        "url": "https://dev.to/user/fastapi-asyncpg",
+        "tags": [
+            "python",
+            "fastapi",
+            "database"
+        ],
+        "learning_objectives": [
+            "Implement asyncpg",
+            "Optimize FastAPI performance"
+        ],
+        "engagement_score": 0.88,
+        "cognitive_load": 0.7,
+        "quality_rating": 4.6,
+        "creator": "Dev.to Community",
+        "source": "linkup_standard",
+        "is_synthetic": false,
+        "metadata": {
+            "code_snippets": true
+        }
+    },
+    {
+        "id": "yt_kurzgesagt_immune",
+        "title": "The Immune System Explained I – Bacteria Infection",
+        "description": "The complex biology of the immune system explained with simple animations.",
         "content_type": "video",
         "category": "Science",
-        "difficulty": "intermediate",
-        "mood": "inspiring",
-        "duration_minutes": 20,
-        "url": "https://youtube.com/watch?v=DxL2HoqLbyA",
-        "tags": [
-            "physics",
-            "science",
-            "entropy"
+        "subcategories": [
+            "Biology",
+            "Health"
         ],
-        "cognitive_load": 0.6,
-        "engagement_score": 0.92,
-        "quality_rating": 4.9,
-        "creator": "Veritasium"
+        "mood": "entertaining",
+        "difficulty": "beginner",
+        "duration_minutes": 10,
+        "url": "https://youtube.com/watch?v=zQGOcOUBi6s",
+        "tags": [
+            "science",
+            "biology",
+            "immune-system"
+        ],
+        "learning_objectives": [
+            "Understand immune response",
+            "Identify white blood cells"
+        ],
+        "engagement_score": 0.98,
+        "cognitive_load": 0.4,
+        "quality_rating": 5.0,
+        "creator": "Kurzgesagt",
+        "source": "youtube_api",
+        "is_synthetic": false,
+        "metadata": {}
     }
 ]

@@ -1,0 +1,30 @@
+[
+    {
+        "rank": 1,
+        "content_id": "linkup_medium_flow_state",
+        "score": 0.95,
+        "reasoning": "High alignment with 'Focus' goal and optimal cognitive load for current fatigue level (0.3).",
+        "diversity_bonus": 0.05
+    },
+    {
+        "rank": 2,
+        "content_id": "yt_huberman_sleep",
+        "score": 0.88,
+        "reasoning": "User has shown interest in 'Health', but duration (120m) reduced score slightly due to time of day.",
+        "diversity_bonus": 0.0
+    },
+    {
+        "rank": 3,
+        "content_id": "linkup_tweet_thread_rust",
+        "score": 0.82,
+        "reasoning": "Serendipitous discovery. User likes 'Programming', this is a low-friction entry point.",
+        "diversity_bonus": 0.15
+    },
+    {
+        "rank": 4,
+        "content_id": "yt_kurzgesagt_immune",
+        "score": 0.79,
+        "reasoning": "Visual/Entertaining filler to balance cognitive load.",
+        "diversity_bonus": 0.0
+    }
+]

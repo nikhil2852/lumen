@@ -1,0 +1,87 @@
+[
+    {
+        "user_id": "test_user_001",
+        "interaction_type": "scroll",
+        "timestamp": "2024-01-15T09:00:00Z",
+        "content_id": null,
+        "metadata_json": {
+            "velocity": 1200,
+            "depth": 0.1
+        }
+    },
+    {
+        "user_id": "test_user_001",
+        "interaction_type": "scroll",
+        "timestamp": "2024-01-15T09:00:05Z",
+        "content_id": null,
+        "metadata_json": {
+            "velocity": 2500,
+            "depth": 0.5
+        }
+    },
+    {
+        "user_id": "test_user_001",
+        "interaction_type": "click",
+        "timestamp": "2024-01-15T09:00:10Z",
+        "content_id": "yt_short_123",
+        "metadata_json": {
+            "source": "feed"
+        }
+    },
+    {
+        "user_id": "test_user_001",
+        "interaction_type": "dwell",
+        "timestamp": "2024-01-15T09:00:15Z",
+        "content_id": "yt_short_123",
+        "metadata_json": {
+            "duration_seconds": 5
+        }
+    },
+    {
+        "user_id": "test_user_001",
+        "interaction_type": "scroll",
+        "timestamp": "2024-01-15T09:00:20Z",
+        "content_id": null,
+        "metadata_json": {
+            "velocity": 3000,
+            "depth": 0.8
+        }
+    },
+    {
+        "user_id": "test_user_001",
+        "interaction_type": "feedback",
+        "timestamp": "2024-01-15T09:00:30Z",
+        "content_id": "linkup_medium_flow_state",
+        "feedback": "like",
+        "metadata_json": {
+            "reason": "inspiring"
+        }
+    },
+    {
+        "user_id": "test_user_001",
+        "interaction_type": "click",
+        "timestamp": "2024-01-15T09:00:35Z",
+        "content_id": "linkup_medium_flow_state",
+        "metadata_json": {
+            "source": "recommendation"
+        }
+    },
+    {
+        "user_id": "test_user_001",
+        "interaction_type": "dwell",
+        "timestamp": "2024-01-15T09:08:35Z",
+        "content_id": "linkup_medium_flow_state",
+        "metadata_json": {
+            "duration_seconds": 480
+        }
+    },
+    {
+        "user_id": "test_user_001",
+        "interaction_type": "complete",
+        "timestamp": "2024-01-15T09:08:40Z",
+        "content_id": "linkup_medium_flow_state",
+        "metadata_json": {
+            "quiz_score": 0.9
+        }
+    }
+]
