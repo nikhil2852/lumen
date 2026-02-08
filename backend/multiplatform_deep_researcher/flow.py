@@ -7,10 +7,13 @@ from crewai import Agent, Crew, LLM, Task
 from crewai.flow.flow import Flow, listen, start
 from crewai_tools import MCPServerAdapter
 from dotenv import load_dotenv
-from mcp import StdioServerParameters
 from pydantic import BaseModel, Field, HttpUrl
+from mcp import StdioServerParameters
 
-load_dotenv()
+# Load .env from project root (backend is one level down)
+project_root = os.path.dirname(os.path.dirname(__file__))
+env_path = os.path.join(project_root, ".env")
+load_dotenv(env_path)
 
 
 # ---------- Pydantic Schemas ----------
@@ -284,9 +287,9 @@ async def main():
     flow.state.query = "What is the latest update on iphone 17 launch?"
     result = await flow.kickoff_async()
 
-    print(f"\n{'='*50}")
+    print(f"\n{'=' * 50}")
     print(f"FINAL RESULT")
-    print(f"{'='*50}")
+    print(f"{'=' * 50}")
     print(result["result"])
 
 

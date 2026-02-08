@@ -3,7 +3,7 @@ import time
 import sys
 import random
 
-API_URL = "http://localhost:8000/user/telemetry"
+API_URL = "http://localhost:8000/user/telemetry/batch"
 
 def send_telemetry(speed, delay, duration_sec):
     print(f"--> Sending telemetry: Speed={speed}, Delay={delay} for {duration_sec}s...")
@@ -14,12 +14,25 @@ def send_telemetry(speed, delay, duration_sec):
             s = max(0, speed + random.uniform(-20, 20))
             d = max(0, delay + random.uniform(-10, 10))
             
-            payload = {"scroll_speed": s, "click_delay": d}
-            res = requests.post(API_URL, json=payload)
-            state = res.json()
+            # Construct TelemetryBatch payload
+            payload = {
+                "user_id": "test_user",
+                "interactions": [],
+                "sensor_data": {
+                    "scroll_speed": s, 
+                    "click_delay": d,
+                    "scroll_acceleration": 0.0,
+                    "click_latency_variance": 0.0
+                }
+            }
             
-            # Print status line (overwrite previous line)
-            print(f"    State: Fatigue={state['fatigue']:.2f} | Focus={state['focus']:.2f} | Dopamine={state['dopamine']:.2f} | Mode={state.get('mode', 'N/A')}", end='\r')
+            res = requests.post(API_URL, json=payload)
+            if res.status_code == 200:
+                state = res.json()
+                # Print status line (overwrite previous line)
+                print(f"    State: Fatigue={state.get('fatigue', 0):.2f} | Focus={state.get('focus', 0):.2f} | Dopamine={state.get('dopamine', 0):.2f} | Mode={state.get('mode', 'N/A')}", end='\r')
+            else:
+                print(f"\n[!] Error {res.status_code}: {res.text}")
             
             time.sleep(1.0) # Send every second
         except Exception as e:

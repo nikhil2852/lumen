@@ -1,6 +1,5 @@
-
 from fastapi.testclient import TestClient
-from api import app
+from main import app
 
 
 def test_all():
@@ -8,10 +7,10 @@ def test_all():
         response = client.get("/health")
         assert response.status_code == 200
         data = response.json()
-        assert data["status"] == "ok"
-        if not data["pipeline_initialized"]:
+        assert data["status"] == "online"
+        if not data.get("pipeline", False):
             print("Pipeline NOT initialized according to health check")
-        assert data["pipeline_initialized"] is True
+        assert data.get("pipeline", False) is True
         print("Health check passed (Pipeline Ready)")
 
         # Stats
@@ -28,7 +27,8 @@ def test_all():
         assert response.status_code == 200
 
         assert isinstance(response.json(), list)
-        print("Search passed") 
+        print("Search passed")
+
 
 if __name__ == "__main__":
-    test_all()    
+    test_all()
